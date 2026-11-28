@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v26">
+  <meta name="site-version" content="v26.1">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -339,7 +339,7 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .m-taxi .m-ic { background: #C98A12; }
 .m-walk .m-ic { background: var(--good); }
 .m-car .m-ic, .car-lot .m-ic { background: #6A5ACD; }
-.car-card { margin: 0 0 16px; gap: 12px; }
+.car-card { margin: 16px 0 0; gap: 12px; }
 .car-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 15px; }
 .car-list li { display: grid; grid-template-columns: 84px 1fr; gap: 8px; }
 .car-list b { color: var(--sub); font-weight: 700; font-size: 14px; }
@@ -2036,9 +2036,9 @@ function pageTransport() {
     ${pageHead("HOW TO GET THERE", "가는 방법", "자가용이 없어도 마리나까지 쉽게 갈 수 있도록 안내해요.")}
     <section class="section"><div class="container">
       ${busLiveLink(true)}
-      ${carBox()}
       ${D.transportNote && !isEmpty(D.transport) ? `<p class="notice-line">${esc(D.transportNote)}</p>` : ""}
       ${body}
+      ${carBox()}
     </div></section>`;
 }
 
