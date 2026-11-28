@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v21">
+  <meta name="site-version" content="v23">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -884,12 +884,15 @@ button.mphoto-frame:focus-visible { outline: 2px solid var(--primary); outline-o
 .mphoto-view img { max-width: 100%; max-height: 80vh; border-radius: 12px; }
 .mphoto-view p { color: #fff; margin-top: 10px; text-align: center; font-weight: 700; }
 .mphoto-view button { position: absolute; top: 14px; right: 14px; font: inherit; font-size: 15px; font-weight: 700; color: #fff; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.4); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
-.place-photo { aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; margin-bottom: 6px; }
+.place-photo { display: block; width: 100%; padding: 0; border: 0; background: var(--soft); cursor: zoom-in; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; margin-bottom: 6px; }
+.place-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: -2px 0 6px; }
+.place-thumbs button { padding: 0; border: 0; background: var(--soft); border-radius: 8px; overflow: hidden; aspect-ratio: 1; cursor: zoom-in; }
+.place-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .place-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .place-addr, .place-fee { font-size: 13px; color: var(--sub); }
 @media (max-width: 900px) { .mphotos { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 600px) {
-  .mphotos { grid-template-columns: repeat(8, 68%); overflow-x: auto; scroll-snap-type: x mandatory; margin: 14px -16px 0; padding: 0 16px 6px; scroll-padding: 0 16px; scrollbar-width: none; }
+  .mphotos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 68%; overflow-x: auto; scroll-snap-type: x mandatory; margin: 14px -16px 0; padding: 0 16px 6px; scroll-padding: 0 16px; scrollbar-width: none; }
   .mphotos::-webkit-scrollbar { display: none; }
   .mphoto { scroll-snap-align: start; }
 }
@@ -1039,6 +1042,7 @@ window.SITE_DATA = {
   companies: [
     { id: "clubyacht",
       name: "클럽요트마스터",
+      photo: "photos/clubyacht.jpg",
       place: "강릉항요트마리나 선착장",
       capacity: "최소 2명, 최대 12명",
       reserve: "네이버 스마트스토어, 마이리얼트립",
@@ -1141,14 +1145,16 @@ window.SITE_DATA = {
      사진 파일을 저장소 photos 폴더에 올리고, src에 주소를 적으면 그 칸에 사진이 나와요. (비어 있으면 '사진 준비 중')
      예시) { title: "대기실", caption: "출항 전 기다리는 곳", src: "photos/lounge.jpg" } */
   photos: [
-    { title: "마리나 전경", caption: "강릉항 요트마리나 전체 모습", src: "" },
-    { title: "선착장·계류장", caption: "요트를 타고 내리는 곳", src: "" },
-    { title: "대기실", caption: "출항 전 기다리는 곳", src: "" },
-    { title: "요트", caption: "타게 될 요트 모습", src: "" },
-    { title: "요트 안·갑판", caption: "앉는 자리와 선실", src: "" },
-    { title: "화장실", caption: "안목 여행자센터 화장실 (마리나 안에는 없어요)", src: "" },
-    { title: "주차장", caption: "강릉항 공영주차장", src: "" },
-    { title: "산책로", caption: "안목해변 산책로와 솔바람다리", src: "" }
+    { title: "마리나 건물", caption: "강릉항 요트마리나 건물 · 4층 카페, 5층 식당", src: "photos/marina-building.jpg", full: "photos/full/marina-building.jpg" },
+    { title: "선착장", caption: "요트를 타고 내리는 곳", src: "photos/pier.jpg" },
+    { title: "대기실", caption: "출항 전 기다리는 곳", src: "photos/lounge.jpg" },
+    { title: "요트", caption: "클럽요트마스터 요트", src: "photos/clubyacht.jpg" },
+    { title: "요트 갑판", caption: "요트에 올라 앉는 자리", src: "photos/yacht-inside-1.jpg", full: "photos/full/yacht-inside-1.jpg" },
+    { title: "요트 갑판 2", caption: "갑판과 돛 줄", src: "photos/yacht-inside-2.jpg", full: "photos/full/yacht-inside-2.jpg" },
+    { title: "화장실", caption: "안목 여행자센터 화장실 (마리나 안에는 없어요)", src: "photos/toilet.jpg", full: "photos/full/toilet.jpg" },
+    { title: "물품 보관소", caption: "안목 여행자센터에 있는 물품 보관소", src: "photos/lockers.jpg", full: "photos/full/lockers.jpg" },
+    { title: "주차장", caption: "강릉항 공영주차장", src: "photos/parking.jpg" },
+    { title: "안목해변", caption: "마리나 바로 앞 해변", src: "photos/anmok-beach.jpg" }
   ],
 
   facilities: [
@@ -1301,14 +1307,17 @@ window.SITE_DATA = {
     ],
     // 산책·야경: 팀 자료가 오면 걸어서 몇 분을 채워 주세요
     walk: [
-      { name: "안목해변 산책", walk: 0, walkText: "마리나 바로 앞", night: false,
+      { name: "안목해변 산책", photo: "photos/anmok-beach.jpg", walk: 0, walkText: "마리나 바로 앞", night: false,
         hoursText: "언제나", text: "카페거리를 따라 이어지는 해변 산책로예요. 노을 보기 좋아요." },
       { name: "솔바람다리", walk: 0, walkText: "마리나 바로 옆", night: true,
         hoursText: "언제나, 밤에는 조명", text: "남항진과 안목을 잇는 걷는 다리예요. 밤에 조명이 켜져요." }
     ],
     // 주변 관광지: 운영시간·요금은 인터넷 공개 자료 기준 (2026-11 확인). 걸어서 몇 분은 팀 확인 후 walk에 숫자로
     sights: [
-      { name: "강릉 커피거리", walkText: "마리나 바로 앞", map: true,
+      { name: "강릉 커피거리", walkText: "마리나 바로 앞", map: true, photo: "photos/coffee-heart.jpg", photoTitle: "커피콩 모양 하트 조형물",
+        photos: [ { src: "photos/coffee-street-2.jpg", full: "photos/full/coffee-street-2.jpg", title: "커피거리 조형물" },
+                  { src: "photos/coffee-street-1.jpg", full: "photos/full/coffee-street-1.jpg", title: "커피거리 조형물" },
+                  { src: "photos/coffee-cup.jpg", full: "photos/full/coffee-cup.jpg", title: "커피잔 조형물" } ],
         hoursText: "언제나 (가게마다 영업시간이 달라요)", text: "안목해변을 따라 바다가 보이는 카페가 줄지어 있는 거리예요." },
       { name: "남항진 해변", walkText: "솔바람다리 건너편", map: true,
         hoursText: "언제나", text: "솔바람다리를 건너면 닿는 조용한 해변이에요. 다리 야경과 함께 걷기 좋아요." },
@@ -1839,12 +1848,13 @@ function safeImg(u) {
   return "";
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-photo]");
+  const b = e.target.closest && e.target.closest("[data-photo], [data-photo-src]");
   if (b) {
-    const ph = (D.photos || [])[Number(b.dataset.photo)]; if (!ph) return;
+    const ph = b.dataset.photoSrc ? { src: b.dataset.photoSrc, title: b.dataset.photoTitle || "" } : (D.photos || [])[Number(b.dataset.photo)];
+    if (!ph || !safeImg(ph.src)) return;
     const v = document.createElement("div");
     v.className = "mphoto-view"; v.setAttribute("role", "dialog"); v.setAttribute("aria-label", ph.title);
-    v.innerHTML = `<div><img src="${esc(safeImg(ph.src))}" alt="${esc(ph.title)}"><p>${esc(ph.title)}${ph.caption ? " · " + esc(ph.caption) : ""}</p></div><button type="button" data-photo-close>닫기</button>`;
+    v.innerHTML = `<div><img src="${esc(safeImg(ph.full || ph.src))}" alt="${esc(ph.title)}"><p>${esc(ph.title)}${ph.caption ? " · " + esc(ph.caption) : ""}</p></div><button type="button" data-photo-close>닫기</button>`;
     document.body.appendChild(v); v.querySelector("button").focus();
     return;
   }
@@ -3100,7 +3110,8 @@ function placeCard(p) {
         <h3>${esc(p.name)}</h3>
         <span class="walk">${esc(p.walkText || (p.walk != null ? `걸어서 ${p.walk}분` : ""))}</span>
       </div>
-      ${safeImg(p.photo) ? `<div class="place-photo"><img src="${esc(safeImg(p.photo))}" alt="${esc(p.name)}" loading="lazy"></div>` : ""}
+      ${safeImg(p.photo) ? `<button type="button" class="place-photo" data-photo-src="${esc(safeImg(p.photoFull || p.photo))}" data-photo-title="${esc(p.photoTitle || p.name)}" aria-label="${esc(p.name)} 사진 크게 보기"><img src="${esc(safeImg(p.photo))}" alt="${esc(p.name)}" loading="lazy"></button>` : ""}
+      ${(p.photos || []).filter(x => safeImg(x.src)).length ? `<div class="place-thumbs">${p.photos.filter(x => safeImg(x.src)).map(x => `<button type="button" data-photo-src="${esc(safeImg(x.full || x.src))}" data-photo-title="${esc(x.title || p.name)}" aria-label="${esc(x.title || p.name)} 크게 보기"><img src="${esc(safeImg(x.src))}" alt="${esc(x.title || p.name)}" loading="lazy"></button>`).join("")}</div>` : ""}
       ${p.menu ? `<p class="place-menu">${esc(p.menu)}</p>` : ""}
       ${p.text ? `<p class="place-text">${esc(p.text)}</p>` : ""}
       ${p.addr && !p.link ? `<p class="place-addr">${icon("pin", 14)} ${esc(p.addr)}</p>` : ""}
