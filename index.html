@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v24">
+  <meta name="site-version" content="v25">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -376,10 +376,16 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .sg-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--sub); margin: 20px 0 16px; }
 .sg-legend span { display: flex; align-items: center; gap: 8px; }
 .sg-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; scroll-margin-top: 90px; }
-.sg-tile { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: start; }
+.sg-tile { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: start; }
+/* 안전 카드 그림: 안목 주변 카드처럼 옅은 색 바탕 위에 표지판 */
+.sg-art { width: 72px; height: 72px; border-radius: 16px; display: grid; place-items: center; }
+.sg-tile.must .sg-art { background: #DCEBF1; }
+.sg-tile.no .sg-art { background: #FBE6E3; }
+.sg-tile.info .sg-art { background: #FFF1D2; }
+.sg-tile.info .sign.info { background: #fff; color: #B07A12; border-radius: 10px; box-shadow: 0 0 0 2px #F0D48C inset; }
 .sg-tile.no { border-color: #EBC9C7; }
 .sg-kind { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
-.sg-kind.must { color: var(--primary); } .sg-kind.no { color: var(--stop); } .sg-kind.info { color: var(--sub); }
+.sg-kind.must { color: var(--primary); } .sg-kind.no { color: var(--stop); } .sg-kind.info { color: #9A6A0E; }
 .sg-tile h3 { font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
 .sg-tile p.t { font-size: 14px; color: var(--sub); margin-top: 4px; }
 .sign { flex: 0 0 auto; width: 56px; height: 56px; display: grid; place-items: center; position: relative; }
@@ -388,7 +394,10 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .sign.no { background: #fff; color: var(--ink); border: 3px solid var(--stop); border-radius: 50%; overflow: hidden; }
 .sign.no::after { content: ""; position: absolute; left: calc(50% - 1.5px); top: -3px; bottom: -3px; width: 3px; background: var(--stop); transform: rotate(45deg); }
 .sign.info { background: var(--soft); color: var(--primary); border-radius: 6px; }
-.sg-legend .sign { width: 28px; height: 28px; }
+.sg-legend .sg-art { display: grid; place-items: center; gap: 0; width: 40px; height: 40px; border-radius: 10px; }
+.sg-legend .must .sg-art { background: #DCEBF1; } .sg-legend .no .sg-art { background: #FBE6E3; } .sg-legend .info .sg-art { background: #FFF1D2; }
+.sg-legend .info .sign.info { background: #fff; border-radius: 6px; box-shadow: 0 0 0 2px #F0D48C inset; }
+.sg-legend .sign { width: 26px; height: 26px; }
 .sg-legend .sign svg { width: 16px; height: 16px; }
 .sg-legend .sign.no { border-width: 2px; }
 .sg-legend .sign.no::after { width: 2px; left: calc(50% - 1px); }
@@ -400,7 +409,8 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
   .sg-step:nth-child(n+3) { border-bottom: 0; }
   .sg-step b { font-size: 15px; }
   .sg-tiles { grid-template-columns: 1fr; }
-  .sg-tile { padding: 14px; grid-template-columns: 48px 1fr; }
+  .sg-tile { padding: 14px; grid-template-columns: 64px 1fr; }
+  .sg-art { width: 64px; height: 64px; border-radius: 14px; }
   .sg-tile .sign { width: 48px; height: 48px; }
   .sg-tile .sign svg { width: 26px; height: 26px; }
 }
@@ -793,6 +803,9 @@ body { font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui
 .ptabs small { font-size: 12px; opacity: .75; }
 .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .place { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.place.has-art { position: relative; padding-left: 94px; min-height: 96px; }
+.place-art { position: absolute; left: 16px; top: 16px; width: 64px; height: 64px; }
+.place-art svg { width: 64px; height: 64px; display: block; }
 .place-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .place h3 { font-size: 16px; font-weight: 800; }
 .place .walk { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--soft); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
@@ -2042,7 +2055,7 @@ function safetyTiles(step) {
   const order = { must: 0, no: 1, info: 2 };
   return step.items.slice().sort((a, b) => (order[a.kind] ?? 3) - (order[b.kind] ?? 3)).map(it => `
     <div class="sg-tile ${esc(it.kind)}">
-      ${safetySign(it.kind, it.icon)}
+      <span class="sg-art">${safetySign(it.kind, it.icon)}</span>
       <div>
         <p class="sg-kind ${esc(it.kind)}">${SAFETY_KIND[it.kind] || ""}</p>
         <h3>${esc(it.title)}</h3>
@@ -2063,9 +2076,9 @@ function pageSafety(focusId) {
     <section class="section"><div class="container">
       <div class="sg-steps">${steps}</div>
       <div class="sg-legend">
-        <span><span class="sign must" aria-hidden="true"></span>꼭 해요</span>
-        <span><span class="sign no" aria-hidden="true"></span>하지 마요</span>
-        <span><span class="sign info" aria-hidden="true"></span>알아두기</span>
+        <span class="must"><span class="sg-art"><span class="sign must" aria-hidden="true"></span></span>꼭 해요</span>
+        <span class="no"><span class="sg-art"><span class="sign no" aria-hidden="true"></span></span>하지 마요</span>
+        <span class="info"><span class="sg-art"><span class="sign info" aria-hidden="true"></span></span>알아두기</span>
       </div>
       <div class="sg-tiles" id="safety-tiles"${focusId ? ` data-focus="1"` : ""}>${safetyTiles(cur)}</div>
     </div></section>`;
@@ -3143,10 +3156,43 @@ function pagePlan(params) {
 }
 
 // 주변 관광: 카페 · 식당 · 산책 (영업 중 표시, 걸어서 몇 분)
-function placeCard(p) {
+// 안목 주변 카드용 작은 그림 (64칸). 배경색은 카드마다 돌려 써요.
+const PLACE_ART = {
+  hot: '<path d="M17 27h26v11a11 11 0 0 1-11 11h-4a11 11 0 0 1-11-11z" fill="#fff"/><path d="M43 30h3a5.5 5.5 0 0 1 0 11h-4" fill="none" stroke="#fff" stroke-width="3"/><path d="M25 21c-2-3 2-5 0-8M32 21c-2-3 2-5 0-8M39 21c-2-3 2-5 0-8" stroke="var(--a)" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="30" cy="52" rx="17" ry="3" fill="var(--a)" opacity=".3"/>',
+  iced: '<path d="M20 20h24l-3.5 31h-17z" fill="#fff"/><path d="M22.5 31h19l-2.2 18h-14.6z" fill="var(--a)" opacity=".5"/><path d="M35 20l6-11" stroke="var(--a)" stroke-width="3" stroke-linecap="round"/><rect x="26" y="33" width="6" height="6" rx="1.5" fill="#fff"/><rect x="33" y="38" width="6" height="6" rx="1.5" fill="#fff"/><rect x="18" y="18" width="28" height="4" rx="2" fill="#fff"/>',
+  bread: '<path d="M13 40c0-15 38-15 38 0v5H13z" fill="#E7B36A"/><path d="M13 40c0-15 38-15 38 0" fill="none" stroke="#C88E46" stroke-width="2"/><path d="M22 31l4 7M31 29l3 8M40 31l3 7" stroke="#B9813E" stroke-width="2.6" stroke-linecap="round"/><rect x="11" y="45" width="42" height="5" rx="2.5" fill="var(--a)" opacity=".35"/>',
+  beans: '<g transform="rotate(-25 24 32)"><ellipse cx="24" cy="32" rx="9" ry="13" fill="#7A4B2A"/><path d="M24 20c-4 6 4 18 0 24" stroke="#4E2E18" stroke-width="2" fill="none"/></g><g transform="rotate(20 41 34)"><ellipse cx="41" cy="34" rx="9" ry="13" fill="#8E5A34"/><path d="M41 22c-4 6 4 18 0 24" stroke="#4E2E18" stroke-width="2" fill="none"/></g>',
+  crab: '<path d="M14 30l-5-7M18 26l-4-9M46 26l4-9M50 30l5-7M16 40l-7 4M48 40l7 4M18 45l-5 7M46 45l5 7" stroke="#D9573A" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="18" r="5" fill="#E46B4C"/><circle cx="52" cy="18" r="5" fill="#E46B4C"/><ellipse cx="32" cy="38" rx="17" ry="12" fill="#E46B4C"/><circle cx="27" cy="31" r="2" fill="#fff"/><circle cx="37" cy="31" r="2" fill="#fff"/><circle cx="27" cy="31" r="1" fill="#333"/><circle cx="37" cy="31" r="1" fill="#333"/>',
+  burger: '<path d="M14 30c0-13 36-13 36 0z" fill="#E1A04F"/><circle cx="24" cy="23" r="1.2" fill="#fff"/><circle cx="32" cy="20" r="1.2" fill="#fff"/><circle cx="40" cy="23" r="1.2" fill="#fff"/><path d="M12 33c4-3 8 3 12 0s8 3 12 0 8 3 12 0 4 0 4 0" stroke="#5DA05A" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="13" y="36" width="38" height="7" rx="3.5" fill="#7A4326"/><rect x="13" y="42" width="38" height="3" fill="#F2C94C"/><path d="M14 46h36v2a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#E1A04F"/>',
+  chicken: '<circle cx="24" cy="24" r="6.5" fill="#B9662F"/><circle cx="35" cy="21" r="7" fill="#C97436"/><circle cx="43" cy="27" r="6" fill="#B9662F"/><circle cx="30" cy="29" r="6" fill="#D2833F"/><path d="M16 28h32l-4 24H20z" fill="#fff"/><path d="M22 28l2 24M32 28v24M42 28l-2 24" stroke="#D9573A" stroke-width="3"/>',
+  skewer: '<path d="M12 54L52 12" stroke="#A8794B" stroke-width="3" stroke-linecap="round"/><rect x="34" y="16" width="12" height="12" rx="3" transform="rotate(45 40 22)" fill="#B9662F"/><rect x="25" y="25" width="12" height="12" rx="3" transform="rotate(45 31 31)" fill="#5DA05A"/><rect x="16" y="34" width="12" height="12" rx="3" transform="rotate(45 22 40)" fill="#B9662F"/>',
+  cutlet: '<ellipse cx="32" cy="40" rx="24" ry="10" fill="#fff"/><rect x="16" y="22" width="28" height="18" rx="7" fill="#D99A4E"/><path d="M23 22l-4 18M30 22l-4 18M37 22l-4 18" stroke="#B37734" stroke-width="2"/><path d="M42 30c4-4 10-2 10 3s-6 7-10 4" fill="#A9D18E"/>',
+  soup: '<path d="M10 30h44a22 20 0 0 1-44 0z" fill="#fff"/><ellipse cx="32" cy="30" rx="22" ry="5" fill="#E8DCC4"/><path d="M17 30c3-3 5 3 8 0s5 3 8 0 5 3 8 0 5 3 8 0" stroke="#3E6B3A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 22c-2-3 2-5 0-8M36 22c-2-3 2-5 0-8" stroke="var(--a)" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  pizza: '<path d="M10 20l24 6-14 28z" fill="#F2C24B"/><path d="M10 20l24 6" stroke="#C98A3A" stroke-width="4" stroke-linecap="round"/><circle cx="19" cy="29" r="2.6" fill="#D9573A"/><circle cx="24" cy="37" r="2.6" fill="#D9573A"/><circle cx="18" cy="41" r="2" fill="#D9573A"/><rect x="36" y="26" width="15" height="24" rx="2" fill="#F2B640"/><path d="M36 30h15" stroke="#fff" stroke-width="5"/><path d="M51 32h3a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-3" fill="none" stroke="#fff" stroke-width="2.6"/>',
+  sashimi: '<ellipse cx="32" cy="40" rx="25" ry="11" fill="#fff"/><path d="M14 38c4-7 10-9 14-4-4 4-10 6-14 4z" fill="#F08A7E"/><path d="M24 42c4-7 10-9 14-4-4 4-10 6-14 4z" fill="#F7B7A3"/><path d="M34 37c4-7 10-9 14-4-4 4-10 6-14 4z" fill="#F08A7E"/><path d="M42 26c4-6 10-4 10 0-3 4-8 4-10 0z" fill="#5DA05A"/><path d="M47 26l-5 6" stroke="#3E6B3A" stroke-width="1.5"/>',
+  meal: '<circle cx="32" cy="34" r="15" fill="#fff"/><circle cx="32" cy="34" r="9" fill="none" stroke="var(--a)" stroke-width="2" opacity=".5"/><path d="M12 20v8a3 3 0 0 0 6 0v-8M15 20v32" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M49 20c-3 0-4 5-4 10s2 6 4 6v16" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+};
+const ART_BG = { cafe: [["#DCEBF1", "#2C5A6E"], ["#F6E7D6", "#A0603A"], ["#E4EFE6", "#4E9A73"], ["#F1E6EE", "#9A5A78"]],
+                 food: [["#FBE9DF", "#C0603A"], ["#FFF3D6", "#B8862A"], ["#E6F0E3", "#4E8A55"], ["#E5EEF4", "#3D6C86"]] };
+function placeArtKey(p, kind, i) {
+  if (p.art && PLACE_ART[p.art]) return p.art;
+  const t = (p.menu || "") + " " + p.name;
+  if (kind === "cafe") return /브레드|빵|베이커리/.test(t) ? "bread" : /로스터|가배|커퍼/.test(t) ? "beans" : (i % 2 ? "iced" : "hot");
+  const m = [[/대게|게/, "crab"], [/버거/, "burger"], [/닭강정|치킨/, "chicken"], [/꼬치/, "skewer"], [/돈까스|돈가스/, "cutlet"], [/미역국|국|탕/, "soup"], [/피자/, "pizza"], [/회|횟/, "sashimi"]];
+  const hit = m.find(([re]) => re.test(t));
+  return hit ? hit[1] : "meal";
+}
+function placeArt(p, kind, i) {
+  if (kind !== "cafe" && kind !== "food") return "";
+  const [bg, a] = ART_BG[kind][i % 4];
+  return `<div class="place-art" aria-hidden="true" style="--a:${a}"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${bg}"/>${PLACE_ART[placeArtKey(p, kind, i)]}</svg></div>`;
+}
+function placeCard(p, i, kind) {
   const st = openNowText(p);
+  const art = safeImg(p.photo) ? "" : placeArt(p, kind, i || 0);
   return `
-    <div class="place">
+    <div class="place${art ? " has-art" : ""}">
+      ${art}
       <div class="place-top">
         <h3>${esc(p.name)}</h3>
         <span class="walk">${esc(p.walkText || (p.walk != null ? `걸어서 ${p.walk}분` : ""))}</span>
@@ -3171,7 +3217,7 @@ function pageTour(kind) {
     ${pageHead("", "안목 주변", "요트 타기 전후로 걸어서 갈 수 있는 곳이에요. 마리나에서 가까운 순이에요.")}
     <section class="section"><div class="container">
       <div class="ptabs" role="tablist">${tabs.map(t => `<a role="tab" aria-selected="${t.key === cur}" class="${t.key === cur ? "on" : ""}" href="#/tour/${t.key}">${t.label} <small>${(P[t.key] || []).length}</small></a>`).join("")}</div>
-      ${list.length ? `<div class="places">${list.map(placeCard).join("")}</div>` : preparing("정보 준비 중입니다")}
+      ${list.length ? `<div class="places">${list.map((p, i) => placeCard(p, i, cur)).join("")}</div>` : preparing("정보 준비 중입니다")}
       <p class="pl-note">영업시간은 자료 기준이에요. 방문 전에 지도 앱에서 한 번 더 확인해 주세요.</p>
     </div></section>`;
 }
