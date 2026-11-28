@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v23.2">
+  <meta name="site-version" content="v24">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -164,9 +164,11 @@ button, textarea, input { font-family: inherit; }
 .panel-head h2 { font-size: 22px; font-weight: 900; letter-spacing: -.03em; }
 .panel-head a { font-size: 14px; color: var(--primary); font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -11px -6px; }
 .tbl { overflow-x: auto; }
-.sum-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; }
-.sum-table th { text-align: left; font-size: 13px; font-weight: 500; color: var(--sub); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.sum-table { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 15px; }
+.sum-table th { white-space: nowrap; text-align: left; font-size: 13px; font-weight: 500; color: var(--sub); padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .sum-table td { padding: 11px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.sum-table td:first-child { white-space: normal; word-break: keep-all; min-width: 92px; }
+.sum-sub { display: block; font-size: 13px; color: var(--sub); margin-top: 3px; }
 .tnote { font-size: 13px; color: var(--sub); margin-top: 10px; }
 .check { list-style: none; }
 .check li { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
@@ -330,14 +332,30 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 
 /* ---------- 가는 방법 ---------- */
 .transport-card { gap: 10px; }
-.mode-title { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-top: 6px; }
+.mode-title { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-top: 6px; }
+.m-ic { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.m-ic svg { stroke: currentColor; }
+.m-bus .m-ic { background: var(--primary); }
+.m-taxi .m-ic { background: #C98A12; }
+.m-walk .m-ic { background: var(--good); }
 .mode-title .muted { font-weight: 400; font-size: 14px; }
 .bus-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .bus-table th { text-align: left; font-size: 12px; font-weight: 500; color: var(--sub); padding: 4px 6px; border-bottom: 1px solid var(--line); }
 .bus-table td { padding: 7px 6px; border-bottom: 1px solid var(--soft); }
 .bus-no { display: inline-block; min-width: 48px; text-align: center; background: var(--primary); color: #fff; font-weight: 700; border-radius: 4px; padding: 1px 7px; font-size: 13px; }
-.mode-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; background: var(--bg); border-radius: 6px; font-size: 14px; }
-.mode-row .muted { margin-left: auto; }
+.mode-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: 8px; font-size: 15px; border: 1px solid var(--line); border-left-width: 4px; }
+.mode-row.m-taxi { border-left-color: #C98A12; background: #FDF7EA; }
+.mode-row.m-walk { border-left-color: var(--good); background: #EFF6F1; }
+.mode-row .m-v { font-weight: 700; }
+.mode-row .muted { margin-left: auto; font-size: 14px; }
+.bus-live { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--primary); }
+.bus-live .muted { font-weight: 400; }
+.bus-live.big { display: flex; gap: 12px; padding: 14px 16px; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+.bus-live.big .bl-ic { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: #fff; }
+.bus-live.big .bl-t { flex: 1; display: grid; gap: 2px; }
+.bus-live.big b { font-size: 16px; color: var(--primary); }
+.bus-live.big small { font-size: 13px; color: var(--sub); font-weight: 400; line-height: 1.5; }
+.bus-live.big .bl-go { color: var(--primary); }
 
 /* ---------- 주변 관광 ---------- */
 .move-info { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--sub); }
@@ -1188,6 +1206,9 @@ window.SITE_DATA = {
                        { type: "taxi", time: "[약 ○분]", fare: "[약 ○원]" },
                        { type: "walk", time: "[약 ○분]" } ] } */
   transportNote: "평일 기준이에요. 버스 운행 횟수와 요금은 바뀔 수 있으니 출발 전에 지도 앱에서 한 번 더 확인해 주세요.",
+  // 강릉시 실시간 버스 (버스가 지금 어디쯤인지, 언제 오는지)
+  busLive: { url: "https://bis.gn.go.kr/search", name: "강릉 버스정보시스템",
+    tip: "정류장 검색에 타는 곳(예: 강릉역)을 넣거나 노선 검색에 버스 번호를 넣으면, 버스가 지금 어디쯤인지와 언제 오는지 보여요." },
   transport: [
     { from: "강릉역", stop: "안목커피거리", busFare: "1,530원",
       options: [
@@ -1195,7 +1216,7 @@ window.SITE_DATA = {
         { type: "bus", no: "314-1", time: "약 27분", freq: "평일 하루 8회" },
         { type: "bus", no: "225-1", time: "약 27분", freq: "평일 하루 4회" },
         { type: "taxi", time: "약 12분", fare: "약 7,400원" },
-        { type: "walk", time: "약 1시간 22분" }
+        { type: "walk", time: "약 1시간 22분", dist: "약 5.5km" }
       ] },
     { from: "강릉 시외·고속버스터미널", stop: "안목커피거리", busFare: "1,530원",
       options: [
@@ -1204,7 +1225,7 @@ window.SITE_DATA = {
         { type: "bus", no: "225-1", time: "약 41분", freq: "평일 하루 4회" },
         { type: "bus", no: "212-1", time: "약 36분", freq: "평일 하루 3회" },
         { type: "taxi", time: "약 16분", fare: "약 10,700원" },
-        { type: "walk", time: "약 1시간 54분" }
+        { type: "walk", time: "약 1시간 54분", dist: "약 7.6km" }
       ] },
     { from: "강릉 월화거리", board: "신영극장 정류장", stop: "안목커피거리", busFare: "1,530원",
       options: [
@@ -1213,7 +1234,7 @@ window.SITE_DATA = {
         { type: "bus", no: "200",   time: "약 40분", freq: "평일 하루 13회" },
         { type: "bus", no: "104-1", time: "약 40분", freq: "평일 하루 3회" },
         { type: "taxi", time: "약 17분", fare: "약 10,400원" },
-        { type: "walk", time: "약 1시간 30분" }
+        { type: "walk", time: "약 1시간 30분", dist: "약 6.0km" }
       ] }
   ],
 
@@ -1516,27 +1537,42 @@ function seaPanel() {
     </div>`;
 }
 
+// 강릉 실시간 버스 바로가기
+function busLiveLink(big) {
+  const b = D.busLive;
+  if (!b || !/^https:\/\//.test(b.url || "")) return "";
+  return big
+    ? `<a class="bus-live big" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="bl-ic">${icon("bus", 22)}</span>
+        <span class="bl-t"><b>실시간 버스 보기</b><small>${esc(b.tip)}</small></span>
+        <span class="bl-go" aria-hidden="true">↗</span></a>`
+    : `<a class="bus-live" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${icon("bus", 16)} 실시간 버스 보기 <span class="muted">${esc(b.name)}</span></a>`;
+}
+
 // 출발지마다 가장 자주 오는 버스 한 줄
 function transportSummary() {
   if (isEmpty(D.transport)) return preparing("이동 안내 준비 중입니다");
   const freq = b => Number(String(b.freq || "").replace(/[^0-9]/g, "")) || 0;
+  const mins = b => { const m = String(b.time || "").match(/(?:(\d+)\s*시간)?\s*(\d+)\s*분/); return m ? (Number(m[1] || 0) * 60 + Number(m[2])) : 0; };
   const rows = D.transport.map(t => {
     const opts = t.options || [];
-    const bus = opts.filter(o => o.type === "bus").sort((x, y) => freq(y) - freq(x))[0];
+    const buses = opts.filter(o => o.type === "bus").sort((x, y) => freq(y) - freq(x)), bus = buses[0];
+    const tm = buses.map(mins).filter(Boolean), avg = tm.length ? Math.round(tm.reduce((a, b) => a + b, 0) / tm.length) : 0;
     const taxi = opts.find(o => o.type === "taxi"), walk = opts.find(o => o.type === "walk");
     const from = t.from.replace(/^강릉\s+/, "") + (t.board ? ` (${t.board.replace(/\s*정류장$/, "")})` : "");
     return `<tr><td>${esc(from)}</td>
-      <td>${bus ? `<span class="bus-no">${esc(bus.no)}</span> ${esc(bus.time || "")}` : "--"}</td>
-      <td>${taxi ? esc([taxi.time, taxi.fare].filter(Boolean).join(", ")) : "--"}</td>
-      <td>${walk ? esc(walk.time || "") : "--"}</td></tr>`;
+      <td>${bus ? `<span class="bus-no">${esc(bus.no)}</span>${buses.length > 1 ? ` 외 ${buses.length - 1}개` : ""}${avg ? `<small class="sum-sub">평균 약 ${avg}분</small>` : ""}` : "--"}</td>
+      <td>${taxi ? esc(taxi.time || "") + (taxi.fare ? `<small class="sum-sub">${esc(taxi.fare)}</small>` : "") : "--"}</td>
+      <td>${walk ? esc(walk.time || "") + (walk.dist ? `<small class="sum-sub">${esc(walk.dist)}</small>` : "") : "--"}</td></tr>`;
   }).join("");
   const first = D.transport[0];
   const note = [first.stop ? `버스는 ${first.stop} 정류장에서 내려요.` : "", first.busFare ? `요금 ${first.busFare}, 평일 기준이에요.` : ""].join(" ");
   return `
     <div class="tbl"><table class="sum-table">
-      <thead><tr><th>출발지</th><th>자주 오는 버스</th><th>택시</th><th>도보</th></tr></thead>
+      <thead><tr><th>출발지</th><th>버스 (평균 소요시간)</th><th>택시</th><th>도보</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="tnote">${esc(note)}</p>`;
+    <p class="tnote">${esc(note)}</p>
+    ${busLiveLink()}`;
 }
 
 /* ---------- ② AI 코스 추천 결과 ---------- */
@@ -1933,6 +1969,7 @@ function pageTransport() {
   return `
     ${pageHead("HOW TO GET THERE", "가는 방법", "자가용이 없어도 마리나까지 쉽게 갈 수 있도록 안내해요.")}
     <section class="section"><div class="container">
+      ${busLiveLink(true)}
       ${D.transportNote && !isEmpty(D.transport) ? `<p class="notice-line">${esc(D.transportNote)}</p>` : ""}
       ${body}
     </div></section>`;
@@ -1954,13 +1991,13 @@ function transportCard(t) {
         ${t.stop ? `<li>${icon("pin", 16)} 하차: ${esc(t.stop)} 정류장</li>` : ""}
       </ul>
       ${buses.length ? `
-        <div class="mode-title">${icon("bus", 18)} 버스 <span class="muted">${t.busFare ? "· " + esc(t.busFare) : ""}</span></div>
+        <div class="mode-title m-bus"><span class="m-ic">${icon("bus", 16)}</span>버스 <span class="muted">${t.busFare ? "· " + esc(t.busFare) : ""}</span></div>
         <table class="bus-table">
           <thead><tr><th>번호</th><th>소요</th><th>운행</th></tr></thead>
           <tbody>${busRows}</tbody>
         </table>` : ""}
-      ${taxi ? `<div class="mode-row">${icon("car", 18)} <b>택시</b> <span>${esc(taxi.time || "")}</span><span class="muted">${esc(taxi.fare || "")}</span></div>` : ""}
-      ${walk ? `<div class="mode-row">${icon("walk", 18)} <b>도보</b> <span>${esc(walk.time || "")}</span></div>` : ""}
+      ${taxi ? `<div class="mode-row m-taxi"><span class="m-ic">${icon("car", 16)}</span><b>택시</b><span class="m-v">${esc(taxi.time || "")}</span><span class="muted">${esc(taxi.fare || "")}</span></div>` : ""}
+      ${walk ? `<div class="mode-row m-walk"><span class="m-ic">${icon("walk", 16)}</span><b>도보</b><span class="m-v">${esc(walk.time || "")}</span><span class="muted">${esc(walk.dist || "")}</span></div>` : ""}
     </div>`;
 }
 
@@ -2026,9 +2063,9 @@ function pageSafety(focusId) {
     <section class="section"><div class="container">
       <div class="sg-steps">${steps}</div>
       <div class="sg-legend">
-        <span>${safetySign("must", "vest")}꼭 해요</span>
-        <span>${safetySign("no", "beer")}하지 마요</span>
-        <span>${safetySign("info", "sun")}알아두기</span>
+        <span><span class="sign must" aria-hidden="true"></span>꼭 해요</span>
+        <span><span class="sign no" aria-hidden="true"></span>하지 마요</span>
+        <span><span class="sign info" aria-hidden="true"></span>알아두기</span>
       </div>
       <div class="sg-tiles" id="safety-tiles"${focusId ? ` data-focus="1"` : ""}>${safetyTiles(cur)}</div>
     </div></section>`;
