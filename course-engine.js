@@ -295,6 +295,8 @@
     if (o.mode) {
       o.found.push({ cafe: "카페만 추천", food: "식당만 추천", yacht: "요트만 추천", places: "카페·식당 추천" }[o.mode]);
       o.ask = (o.ask || []).filter(a => !["cafes", "foods", "courses"].includes(a));
+      if (o.mode !== "yacht") o.found = o.found.map(f => f.replace(/ 출항$/, " 기준"));
+      if (o.body.walkHard && /가까운|근처|코앞|바로\s*(앞|옆)|분\s*거리|걸어서\s*(금방|바로)/.test(raw) && !/못\s*걷|걷기\s*힘|무릎|다리|허리|관절/.test(raw)) o.found = o.found.map(f => f === BODY_LABEL.walkHard ? "가까운 곳" : f);
       if (o.noAfter) { o.noAfter = false; o.found = o.found.filter(f => f !== "탄 뒤 바로 출발"); }
       if (o._eveSlot && o.mode !== "yacht") { o.slot = null; o.found = o.found.filter(f => f !== "노을"); o.found.push("저녁"); }
     }
@@ -366,7 +368,9 @@
   function order(xs, kind, o, salt) {
     const sorted = xs.slice().sort((a, b) => b.sc - a.sc || (a.mv || 0) - (b.mv || 0));
     if (o.seed == null || sorted.length < 2) return sorted;
-    const k = PICK[kind] || PICK.food, top = sorted[0].sc, recent = new Set(o.recent || []);
+    // 휠체어·유모차·적게 걷기면 카페도 잘 맞는 곳 위주로 (무작위 폭을 식당만큼 좁혀요)
+    const need = o.body && (o.body.wheel || o.body.stroller || o.body.walkHard);
+    const k = (need ? PICK.food : PICK[kind]) || PICK.food, top = sorted[0].sc, recent = new Set(o.recent || []);
     const inWin = sorted.filter(x => x.sc >= top - k.window), rest = sorted.filter(x => x.sc < top - k.window);
     const r = rng(o.seed, salt);
     const keyed = inWin.map(x => {
@@ -515,8 +519,16 @@
     if ((o.day || 0) === 0 && now) return r10(now.getHours() * 60 + now.getMinutes());
     return 14 * 60;
   }
-  const CAFE_PREFS = ["none", "view", "bakery", "dessert", "quiet", "photo", "coffee", "work", "rooftop"];
-  const FOOD_PREFS = ["none", "대게", "회", "버거", "돈까스", "닭강정", "미역국", "피자", "꼬치", "beer"];
+  const CAFE_PREFS = ["none", "view", "bakery", "dessert", "quiet", "photo", "coffee", "work", "rooftop", "early", "indoor", "cheap"];
+  const FOOD_MENUS = ["대게", "회", "버거", "돈까스", "닭강정", "미역국", "피자", "꼬치"];
+  const FOOD_WANTS = ["beer", "view", "quiet", "cheap", "indoor", "early"];
+  const FOOD_PREFS = ["none", ...FOOD_MENUS, ...FOOD_WANTS];
+  // 몸·이동 조건 (카페·식당 추천): 적게 걷기 · 휠체어 · 유모차 · 임산부
+  const NEEDS = ["walkHard", "wheel", "stroller", "pregnant"];
+  function needOf(o) {
+    const on = Object.keys(o.body || {}).filter(k => o.body[k] && k !== "sick");
+    return on.length === 0 ? "none" : on.length === 1 && NEEDS.includes(on[0]) ? on[0] : null;
+  }
   const YACHT_PREFS = ["none", "cheap", "private", "wine", "swim", "short", "long"];
   function recPref(kind, o) {
     const w = o.wants || {};
@@ -525,8 +537,8 @@
       return on.length === 0 ? "none" : on.length === 1 ? on[0] : null;
     }
     if (kind === "food") {
-      if (o.food && w.beer) return null;
-      return o.food ? o.food : w.beer ? "beer" : "none";
+      const on = [o.food, ...FOOD_WANTS.filter(k => w[k])].filter(Boolean);
+      return on.length === 0 ? "none" : on.length === 1 ? on[0] : null;
     }
     if (o.sick) return null;
     const on = [o.cheap && "cheap", o.private && "private", o.wine && "wine", o.swim && "swim", w.shortRide && "short", w.longRide && "long"].filter(Boolean);
@@ -534,10 +546,12 @@
   }
   // 표로 바로 낼 수 있는지 (취향 하나 + 특별한 몸 상태·가게 이름 없음)
   function simpleRec(kind, o) {
-    const allowed = kind === "cafe" ? CAFE_PREFS : kind === "food" ? ["beer"] : ["wine", "swim", "private", "cheap", "longRide", "shortRide"];
+    const allowed = kind === "cafe" ? CAFE_PREFS : kind === "food" ? FOOD_WANTS : ["wine", "swim", "private", "cheap", "longRide", "shortRide"];
     const extra = Object.keys(o.wants || {}).filter(k => o.wants[k] && !allowed.includes(k) && !(kind === "cafe" && k === "bakery"));
     if (o.company || (o.car && (o.wants || {}).beer) || (kind !== "cafe" && o.bakery)) return false;
-    return recPref(kind, o) != null && !extra.length && !Object.keys(o.body || {}).some(k => o.body[k] && !(kind !== "yacht" && k === "sick"))
+    const need = kind === "yacht" ? (Object.keys(o.body || {}).some(k => o.body[k]) ? null : "none") : needOf(o);
+    if (need == null || (need !== "none" && recPref(kind, o) !== "none")) return false;   // 몸 조건 표는 취향 없음일 때만
+    return recPref(kind, o) != null && !extra.length
       && !(o.must && o.must.length) && !(o.kid && o.party !== "family") && !(o.senior && o.party !== "senior");
   }
   const HOURS = { from: 9, n: 13 };     // 9시 ~ 21시, 한 시간 단위
@@ -550,7 +564,8 @@
       if (si < 0 || fi < 0 || pi < 0) return -1;
       return (((si * DIM.party.length + pi) * YACHT_PREFS.length + fi) * 3 + ppl);
     }
-    const prefs = kind === "cafe" ? CAFE_PREFS : FOOD_PREFS, fi = prefs.indexOf(pref);
+    const need = needOf(o);
+    const prefs = need && need !== "none" ? NEEDS : kind === "cafe" ? CAFE_PREFS : FOOD_PREFS, fi = prefs.indexOf(need && need !== "none" ? need : pref);
     const h = Math.floor(min / 60) - HOURS.from;
     if (h < 0 || h >= HOURS.n || fi < 0 || pi < 0 || wi < 0) return -1;
     return ((((wd * HOURS.n + h) * DIM.party.length + pi) * prefs.length + fi) * DIM.weather.length + wi);
@@ -568,7 +583,8 @@
     const list = (kind === "cafe" ? P.cafe : P.food) || [];
     let pool = null, fromTable = false;
     if (simpleRec(kind, o)) {
-      const ids = lookupRec(kind, keyRec(kind, o, wd, Math.max(min, HOURS.from * 60), w));
+      const need = needOf(o), tab = need && need !== "none" ? kind + "Need" : kind;
+      const ids = lookupRec(tab, keyRec(kind, o, wd, Math.max(min, HOURS.from * 60), w));
       if (ids) { pool = ids.map(i => list[i]).filter(Boolean); fromTable = true; }
     }
     const stay = STAY[kind];
@@ -713,6 +729,6 @@
       move: { kind: "move", text: `마리나까지 걸어서 약 ${x.mv}분` } };
   }
 
-  root.YF = { rankYachts, recommend, recommendYachts, recTime, recPref, simpleRec, keyRec, CAFE_PREFS, FOOD_PREFS, YACHT_PREFS, REC_HOURS: HOURS, durMin, endBuffer, planBeforeFast, order, fitScore, rng, PICK, parse, score, profile, planAfter, planAfterFast, planBefore, openAt, simple, keyAfter, keyBefore, lookup, weatherClass,
+  root.YF = { NEEDS, needOf, rankYachts, recommend, recommendYachts, recTime, recPref, simpleRec, keyRec, CAFE_PREFS, FOOD_PREFS, YACHT_PREFS, REC_HOURS: HOURS, durMin, endBuffer, planBeforeFast, order, fitScore, rng, PICK, parse, score, profile, planAfter, planAfterFast, planBefore, openAt, simple, keyAfter, keyBefore, lookup, weatherClass,
     DIM, STAY, hm, fmt, r10, isMeal, TAG_TEXT, PARTY_LABEL };
 })(typeof window !== "undefined" ? window : globalThis);
