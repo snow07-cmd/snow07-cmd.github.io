@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v23.1">
+  <meta name="site-version" content="v23.2">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -582,6 +582,9 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .cc:hover { border-color: var(--primary); }
 .cc:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .cc[aria-pressed="true"] { border: 2px solid var(--primary); padding: 17px; }
+.cc { overflow: hidden; --ccp: 18px; }
+.cc[aria-pressed="true"] { --ccp: 17px; }
+.cc .cc-photo { margin: calc(-1 * var(--ccp)) calc(-1 * var(--ccp)) 0; border-radius: 0; aspect-ratio: 16 / 10; }
 .cc h3 { font-size: 19px; font-weight: 900; letter-spacing: -.03em; }
 .cc .cnt { font-size: 13px; color: var(--sub); margin-top: 2px; }
 .cc-feat { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -618,8 +621,8 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 @media (max-width: 900px) { .cc-grid, .tk-row { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) {
   .cc-grid { gap: 8px; }
-  .cc { padding: 14px; gap: 10px; }
-  .cc[aria-pressed="true"] { padding: 13px; }
+  .cc { padding: 14px; gap: 10px; --ccp: 14px; }
+  .cc[aria-pressed="true"] { padding: 13px; --ccp: 13px; }
   .cc h3 { font-size: 17px; }
   .cc-price b { display: block; margin-left: 0; }
   .cc-cap, .cc-more { display: none; }
@@ -1725,6 +1728,7 @@ function companyCard(g, on, filtered) {
   const feats = companyFeatures(g.items).map(f => `<span>${esc(f)}</span>`).join("");
   return `
     <button type="button" class="cc" data-company="${esc(g.id)}" aria-pressed="${on}">
+      <div class="ycard-photo cc-photo" style="--hue:${(g.id.length * 37) % 40}">${safeImg(c.photo) ? `<img src="${esc(safeImg(c.photo))}" alt="${esc(c.name)} 요트" loading="lazy">` : icon("boat", 34)}</div>
       <div>
         <h3>${esc(c.name)}</h3>
         <p class="cnt">${filtered ? "조건에 맞는 코스" : "코스"} ${g.items.length}개${c.capacity ? `<span class="cc-cap">, ${esc(c.capacity)}</span>` : ""}</p>
