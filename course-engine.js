@@ -152,12 +152,19 @@
       let h = Number(tm[2]); const mi = tm[3] ? (/반/.test(tm[3]) ? 30 : Number(tm[4] || 0)) : 0;
       if (h > 24 || mi > 59) continue;
       const ap = tm[1];
+      if (tm[6] && !ap) o.endNoAp = true;
       if ((ap === "오후" || ap === "저녁" || ap === "밤" || (ap === "낮" && h < 6) || (!ap && h < 9)) && h < 12) h += 12;
       const v = h * 60 + mi;
       if (tm[6]) { hit("endBy", v, `${fmt(v)}까지`); if (/기차|ktx|KTX|버스|비행기/.test(tm[6])) o.endTravel = true; }
       else if (o.time == null && v >= 6 * 60 && v <= 21 * 60) hit("time", v, `${fmt(v)} 출항`);
     }
     if (o.time == null && /정오/.test(sq)) hit("time", 12 * 60, "12:00 출항");
+    // "1시 반에 타고 9시 KTX" → 오전·오후를 안 붙인 떠나는 시각이 출항보다 이르면 저녁으로 읽어요
+    if (o.endBy != null && o.endNoAp && o.endBy < 12 * 60 && (o.time != null ? o.endBy <= o.time + 60 : o.endBy < 11 * 60)) {
+      const old = `${fmt(o.endBy)}까지`; o.endBy += 12 * 60;
+      o.found = o.found.map(f => f === old ? `${fmt(o.endBy)}까지` : f);
+    }
+    delete o.endNoAp;
 
     const sl = best(findAll("slot", s));
     if (sl && sl.v === "night") { hit("slot", "sunset", "노을·밤"); o.nightWalk = true; }
@@ -214,6 +221,8 @@
     if (o.wants.private) o.private = true;
     if (o.wants.cheap) o.cheap = true;
     if (o.wants.wine) o.wine = true;
+    // "수영 못해요"는 요트 수영을 원하는 게 아니에요
+    if (o.wants.swim && /수영\s*(을|도)?\s*(못|몰라|할\s*줄\s*몰)/.test(raw)) { delete o.wants.swim; o.found = o.found.filter(f => f !== WANT_LABEL.swim); if (!o.body.water) { o.body.water = true; o.found.push(BODY_LABEL.water); } }
     if (o.wants.swim) o.swim = true;
     if (o.wants.bakery) o.bakery = true;
     if ((o.wants.anniv || o.wants.propose) && !o.party) hit("party", "couple", PARTY_LABEL.couple);

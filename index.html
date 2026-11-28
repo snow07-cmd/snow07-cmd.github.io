@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v25">
+  <meta name="site-version" content="v26">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -283,7 +283,7 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .course-list { border-top: 2px solid var(--ink); }
 .course-row { display: grid; grid-template-columns: 1fr 120px 130px; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); }
 .course-row h3 { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.cr-badge { font-size: 11px; font-weight: 700; color: var(--primary); background: var(--soft); border-radius: 4px; padding: 1px 6px; }
+.cr-badge { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--soft); border-radius: 4px; padding: 1px 6px; }
 .cr-dur { font-size: 14px; color: var(--sub); display: flex; align-items: center; gap: 5px; }
 .course-row .exp-price { font-size: 16px; text-align: right; }
 .course-row .exp-note { font-size: 13px; color: var(--sub) !important; margin-top: 2px; }
@@ -322,7 +322,7 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .fac-legend .sign svg { width: 13px; height: 13px; }
 .fac-legend .sign.no { border-width: 2px; }
 .fac-legend .sign.no::after { width: 2px; left: calc(50% - 1px); }
-@media (max-width: 900px) { .fac-tiles { grid-template-columns: repeat(3, 1fr); gap: 8px; } .fac-tile b { font-size: 14px; } .fac-chip { font-size: 11px; } }
+@media (max-width: 900px) { .fac-tiles { grid-template-columns: repeat(3, 1fr); gap: 8px; } .fac-tile b { font-size: 14px; } .fac-chip { font-size: 12px; } }
 .facility-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .fee-tag { flex-shrink: 0; font-size: 12px; font-weight: 700; background: var(--soft); color: var(--primary); border-radius: 4px; padding: 2px 8px; margin-top: 3px; }
 .facility-card .info-list { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -338,6 +338,19 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .m-bus .m-ic { background: var(--primary); }
 .m-taxi .m-ic { background: #C98A12; }
 .m-walk .m-ic { background: var(--good); }
+.m-car .m-ic, .car-lot .m-ic { background: #6A5ACD; }
+.car-card { margin: 0 0 16px; gap: 12px; }
+.car-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 15px; }
+.car-list li { display: grid; grid-template-columns: 84px 1fr; gap: 8px; }
+.car-list b { color: var(--sub); font-weight: 700; font-size: 14px; }
+.car-list small, .car-lot small { display: block; color: var(--sub); font-size: 13px; margin-top: 2px; }
+.car-lots { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.car-lot { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-left: 4px solid #6A5ACD; border-radius: 8px; background: #F1EFFB; font-size: 15px; }
+.car-lot.main { background: #E9E5FA; }
+.car-lot b { display: block; } .car-lot div > span { display: block; font-weight: 700; color: #4B3FA0; }
+.car-tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--sub); display: grid; gap: 4px; }
+.car-line { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; margin-top: 8px; color: var(--ink); }
+.car-line .icon { flex: 0 0 auto; margin-top: 2px; color: #6A5ACD; }
 .mode-title .muted { font-weight: 400; font-size: 14px; }
 .bus-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .bus-table th { text-align: left; font-size: 12px; font-weight: 500; color: var(--sub); padding: 4px 6px; border-bottom: 1px solid var(--line); }
@@ -500,7 +513,7 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .wk-day { display: flex; align-items: baseline; gap: 6px; }
 .wk-day span { font-size: 12px; color: var(--sub); }
 .wk-sky, .wk-temp { font-size: 14px; color: var(--sub); }
-.wk-temp small { font-size: 11px; color: var(--sub); font-weight: 400; display: block; }
+.wk-temp small { font-size: 12px; color: var(--sub); font-weight: 400; display: block; }
 .wk-temp b { font-size: 17px; color: var(--ink); }
 .wk-info { list-style: none; font-size: 13px; color: var(--sub); display: flex; flex-direction: column; gap: 2px; }
 .wk-info li { display: flex; align-items: center; gap: 5px; }
@@ -599,7 +612,7 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
   .step-card { gap: 12px; }
   .course-title { font-size: 22px; }
   .cal { padding: 8px; gap: 3px; }
-  .cal-cell { min-height: 56px; padding: 4px; font-size: 10px; }
+  .cal-cell { min-height: 56px; padding: 4px; font-size: 12px; }
   .cal-date { font-size: 12px; }
   .cal-temp { display: none; }
 }
@@ -636,7 +649,7 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .tk-type.special { color: var(--stop); }
 .tk h4 { font-size: 16px; font-weight: 700; letter-spacing: -.02em; margin-top: 2px; line-height: 1.35; }
 .tk-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
-.tk-badges span { font-size: 11px; font-weight: 700; color: var(--primary); background: var(--soft); border-radius: 4px; padding: 1px 6px; }
+.tk-badges span { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--soft); border-radius: 4px; padding: 1px 6px; }
 .tk-note { font-size: 13px; color: var(--sub); margin-top: 6px; }
 .tk-cut { position: relative; border-top: 2px dashed var(--line); margin-top: auto; }
 .tk-cut::before, .tk-cut::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); }
@@ -751,7 +764,7 @@ body { font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui
 .ycard p { font-size: 13px; color: var(--sub); margin-top: 2px; }
 .ycard p b { color: var(--ink); }
 .ycard-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.ycard-tags span { font-size: 11px; font-weight: 700; color: var(--primary); background: var(--soft); border-radius: 999px; padding: 2px 8px; }
+.ycard-tags span { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--soft); border-radius: 999px; padding: 2px 8px; }
 
 /* 안목 코스 */
 .planner { margin-top: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 16px; scroll-margin-top: 76px; }
@@ -1219,6 +1232,20 @@ window.SITE_DATA = {
                        { type: "taxi", time: "[약 ○분]", fare: "[약 ○원]" },
                        { type: "walk", time: "[약 ○분]" } ] } */
   transportNote: "평일 기준이에요. 버스 운행 횟수와 요금은 바뀔 수 있으니 출발 전에 지도 앱에서 한 번 더 확인해 주세요.",
+  // 자동차로 오는 분 (주소·주차장). 차로 걸리는 시간은 택시 시간과 같아요.
+  car: {
+    dest: "강릉항 요트마리나",
+    addr: "강원 강릉시 창해로14번길 51-20",
+    navi: "내비에 '강릉항 요트마리나'나 '강릉항 여객터미널'을 넣으면 돼요.",
+    lots: [
+      { name: "강릉항 공영주차장", addr: "강원 강릉시 창해로14번길 51-4", info: "24시간 · 무료", walk: "마리나 바로 앞", main: true },
+      { name: "안목 커피거리 공영주차장", addr: "강원 강릉시 견소동 156", info: "77면 · 요금은 현장 안내 확인", walk: "커피거리 쪽, 강릉항 주차장이 꽉 찼을 때" }
+    ],
+    tips: [
+      "주말 오후와 노을 시간에는 주차장이 붐벼요. 출항 1시간 전까지 와서 주차해 주세요.",
+      "카페·식당마다 주차 안내는 '안목 주변' 화면의 가게 카드에 있어요."
+    ]
+  },
   // 강릉시 실시간 버스 (버스가 지금 어디쯤인지, 언제 오는지)
   busLive: { url: "https://bis.gn.go.kr/search", name: "강릉 버스정보시스템",
     tip: "정류장 검색에 타는 곳(예: 강릉역)을 넣거나 노선 검색에 버스 번호를 넣으면, 버스가 지금 어디쯤인지와 언제 오는지 보여요." },
@@ -1550,6 +1577,31 @@ function seaPanel() {
     </div>`;
 }
 
+// 자동차로 오는 분
+function carBox(short) {
+  const c = D.car;
+  if (!c) return "";
+  const q = encodeURIComponent(c.dest);
+  const links = `<div class="maplinks"><a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener noreferrer">네이버 지도 길찾기</a><a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener noreferrer">카카오맵 길찾기</a></div>`;
+  const times = (D.transport || []).map(t => { const x = (t.options || []).find(o => o.type === "taxi"); return x ? `${t.from.replace(/^강릉\s+/, "")}에서 ${x.time}` : ""; }).filter(Boolean).join(" · ");
+  const main = (c.lots || []).find(l => l.main) || (c.lots || [])[0];
+  if (short) return `<p class="car-line">${icon("car", 16)} <span><b>차로 오면</b> 내비에 '${esc(c.dest)}' · ${main ? `${esc(main.name)} ${esc(main.info)}` : ""}</span></p>`;
+  return `
+    <div class="card car-card">
+      <div class="mode-title m-car"><span class="m-ic">${icon("car", 16)}</span>자동차로 오는 분</div>
+      <ul class="car-list">
+        <li><b>목적지</b><span>${esc(c.dest)}<small>${esc(c.addr)}</small></span></li>
+        <li><b>내비</b><span>${esc(c.navi)}</span></li>
+        ${times ? `<li><b>걸리는 시간</b><span>${esc(times)}<small>차가 안 막힐 때 기준이에요</small></span></li>` : ""}
+      </ul>
+      <div class="car-lots">${(c.lots || []).map(l => `
+        <div class="car-lot${l.main ? " main" : ""}"><span class="m-ic">${icon("parking", 16)}</span>
+          <div><b>${esc(l.name)}</b><span>${esc(l.info)}</span><small>${esc(l.walk)} · ${esc(l.addr)}</small></div></div>`).join("")}</div>
+      ${(c.tips || []).length ? `<ul class="car-tips">${c.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+      ${links}
+    </div>`;
+}
+
 // 강릉 실시간 버스 바로가기
 function busLiveLink(big) {
   const b = D.busLive;
@@ -1585,6 +1637,7 @@ function transportSummary() {
       <thead><tr><th>출발지</th><th>버스 (평균 소요시간)</th><th>택시</th><th>도보</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
     <p class="tnote">${esc(note)}</p>
+    ${carBox(true)}
     ${busLiveLink()}`;
 }
 
@@ -1983,6 +2036,7 @@ function pageTransport() {
     ${pageHead("HOW TO GET THERE", "가는 방법", "자가용이 없어도 마리나까지 쉽게 갈 수 있도록 안내해요.")}
     <section class="section"><div class="container">
       ${busLiveLink(true)}
+      ${carBox()}
       ${D.transportNote && !isEmpty(D.transport) ? `<p class="notice-line">${esc(D.transportNote)}</p>` : ""}
       ${body}
     </div></section>`;
@@ -2405,6 +2459,23 @@ function fillDefaults(o) {
   return o;
 }
 
+// 코스 정원: 업체 안내의 '최대 ○명' (프라이빗·퍼블릭이 따로 있으면 그 값)
+function yachtCap(e) {
+  if (!e) return null;
+  const own = String(e.name + " " + (e.note || "")).match(/최대\s*(\d+)\s*명|(\d+)\s*명\s*(?:이하|\))/);
+  if (own) return Number(own[1] || own[2]);
+  const c = String(((D.companies || []).find(x => x.id === e.company) || {}).capacity || "");
+  const m = c.match(new RegExp((e.type === "private" ? "프라이빗" : "퍼블릭") + "\\s*최대\\s*(\\d+)")) || c.match(/최대\s*(\d+)/);
+  return m ? Number(m[1]) : null;
+}
+// 코스 이름에 정해진 출항 시각 ("오전 10시 코스", "매일 10시 출항")
+function yachtFixedTime(e) {
+  const m = String(e && e.name || "").match(/(오전|오후)?\s*(\d{1,2})\s*시(?!간)/);
+  if (!m) return null;
+  let h = Number(m[2]); if (m[1] === "오후" && h < 12) h += 12;
+  return h * 60;
+}
+
 // 맞춤 요트 고르기 (점수 순)
 function rankYachts(o) {
   const tag = (e, t) => (e.tags || []).includes(t);
@@ -2427,6 +2498,8 @@ function rankYachts(o) {
     if (o.swim) s += /수영/.test(e.name) ? 40 : -5;
     if (o.sick) s += durMin(e.duration) <= 60 ? 10 : -10;
     if (o.cheap) s -= price(e) / 20000;
+    const cap = yachtCap(e); if (o.people && cap && o.people > cap) s -= 80;
+    const fx = yachtFixedTime(e); if (o.time != null && fx != null && fx !== o.time) s -= 60;
     return { e, s, p: price(e), c: order(e.company) };
   });
   return list.sort((a, b) => b.s - a.s || a.p - b.p || a.c - b.c).map(x => x.e);
@@ -2474,6 +2547,15 @@ function makePlan(o) {
     ranked = rankYachts(o);
     pick = ranked[(o.yacht || 0) % Math.max(ranked.length, 1)];
     dep = o.time != null ? o.time : slotTime(o.slot, date);
+    const fx = yachtFixedTime(pick);
+    if (fx != null && fx !== dep) { why.push(`${pick.name}는 ${fmt(fx)} 출항이라 그 시각에 맞췄어요.`); dep = fx; }
+  }
+  const notices = [];
+  if (o.booked) {
+    const nm = new Date().getHours() * 60 + new Date().getMinutes();
+    if (!o.day && dep < nm) notices.push(`예약 시각 ${fmt(dep)}이 이미 지났어요. 날짜(오늘·내일·모레)를 다시 확인해 주세요.`);
+    const fx = yachtFixedTime(pick);
+    if (fx != null && fx !== dep) notices.push(`${pick.name}는 이름처럼 ${fmt(fx)} 출항 코스예요. 예약한 출항 시각을 다시 확인해 주세요.`);
   }
   const comp = pick && (D.companies || []).find(c => c.id === pick.company);
   let t;
@@ -2527,13 +2609,14 @@ function makePlan(o) {
   if (bd.pregnant) why.push("임산부도 탈 수 있지만, 짧은 코스와 가까운 실내 위주로 짰어요. 몸 상태에 맞춰 업체와 상의해 주세요.");
   if (bd.water) why.push("구명조끼를 꼭 입고, 선장님 안내를 따르면 돼요. 짧은 코스를 먼저 골랐어요.");
   if (o.kid) why.push("아이는 보호자가 가까이에서 지켜봐 주세요. 계류장 물가는 위험해요.");
-  if (o.people && pick && pick.type !== "private" && o.people >= 9) why.push(`${o.people}명이면 합승 코스 정원을 넘을 수 있어요. 전세 코스를 업체에 문의해 주세요.`);
-  const cap = pick && String(pick.name + " " + (pick.note || "")).match(/(\d+)\s*명/);
-  if (o.people && cap && pick.type === "private" && o.people > Number(cap[1])) why.push(`이 전세 코스는 최대 ${cap[1]}명이에요. ${o.people}명이면 업체에 꼭 문의해 주세요.`);
+  if (o.people && pick && pick.type !== "private" && o.people >= 9 && !(yachtCap(pick) && o.people > yachtCap(pick))) why.push(`${o.people}명이면 합승 코스 정원을 넘을 수 있어요. 전세 코스를 업체에 문의해 주세요.`);
+  const cap = yachtCap(pick);
+  if (o.people && cap && o.people > cap && !storm) notices.push(`${o.people}명은 이 요트 정원(최대 ${cap}명)을 넘어요. 두 척으로 나눠 타거나, 업체에 단체 탑승을 꼭 문의해 주세요.`);
+  if (storm && o.booked) notices.push("특보가 있는 날이에요. 예약한 요트가 뜨는지 업체에 꼭 확인해 주세요. 운항이 취소되면 업체가 연락하고 환불해 줘요.");
   why.push(`식당과 카페는 1시간 30분씩 잡았어요. 그 시각에 문 여는 곳 중 상황에 맞는 특징(웹 후기 조사)과 거리를 함께 보고 골랐어요.`);
   why.push("장소 사이 걷는 시간은 마리나에서의 거리로 어림했어요.");
   if (moved) why.unshift(`오늘 ${moved} 출항은 이미 지나서 내일 같은 시간대로 짰어요.`);
-  return { o, date, steps, why, storm, ranked, pick, moved };
+  return { o, date, steps, why, storm, ranked, pick, moved, notices };
 }
 
 const STEP_LABEL = { arrive: "도착", yacht: "요트", sun: "해 지는 시각", cafe: "카페", food: "식당", walk: "산책" };
@@ -2583,7 +2666,7 @@ function askBox(q = "") {
 // 문장 속 질문에 답하기 (사이트 자료로만, 전화번호 없이)
 const FAQ_LABEL = { parking: "주차", toilet: "화장실", waiting: "기다릴 곳", arrive: "언제 도착해요?", pill: "멀미약", clothes: "옷차림·신발", vest: "구명조끼",
   alcohol: "술·음식", refund: "취소·환불", rain: "비·눈 오는 날", wind: "오늘 바다·운항", sunset: "해 지는 시각", weather: "날씨", pet: "반려동물 탑승",
-  wheelchair: "휠체어", kids: "아이·임산부·어르신", capacity: "인원", price: "요금", book: "예약", duration: "타는 시간", courses: "코스·업체",
+  noswim: "수영 못해도 돼요?", wheelchair: "휠체어", kids: "아이·임산부·어르신", capacity: "인원", price: "요금", book: "예약", duration: "타는 시간", courses: "코스·업체",
   wine: "와인 코스", swim: "요트 수영", bus: "가는 방법", cafes: "카페", foods: "식당", hours: "영업시간", night: "야경", photo: "사진 찍기 좋은 곳", live: "실시간 바다" };
 function faqAnswer(k, o) {
   const fac = n => (D.facilities || []).find(f => f.name.startsWith(n)) || {};
@@ -2608,7 +2691,8 @@ function faqAnswer(k, o) {
     weather: () => { const v = id => currentValue(id); return `지금 기온 ${v("temp") || "--"}℃, 바람 ${v("wind") || "--"}m/s, 파도 ${v("wave") || "--"}m, 수온 ${v("water") || "--"}℃예요. 바다 날씨 화면에서 며칠 앞 예보도 볼 수 있어요.`; },
     pet: () => { const ps = exps.filter(e => (e.tags || []).includes("반려동물 동반")); return ps.length ? `반려동물과 탈 수 있는 코스: ${list(ps)}. 가게 동반 여부는 가게에 미리 확인해 주세요.` : "반려동물 탑승은 업체에 문의해 주세요."; },
     wheelchair: () => `${fac("휠체어").text || ""} ${saf("누구나 탈 수 있어요")}`,
-    kids: () => `${saf("누구나 탈 수 있어요")} 구명조끼를 입고, 아이는 보호자가 가까이에서 지켜봐 주세요.`,
+    kids: () => `${saf("누구나 탈 수 있어요")} 구명조끼를 입고, 아이는 보호자가 가까이에서 지켜봐 주세요.${(o.body || {}).pregnant ? " 임산부는 짧은 코스를 고르고, 몸 상태를 업체에 미리 알려 주세요." : ""}`,
+    noswim: () => `수영을 못해도 탈 수 있어요. 타기 전에 구명조끼를 꼭 입고, 배 위에서는 선장님 안내에 따라 움직이면 돼요. ${saf("구명조끼 꼭")}`,
     capacity: () => (D.companies || []).map(c => `${c.name}: ${c.capacity}`).join(" / "),
     price: () => { const pub = exps.filter(e => e.type === "public").sort((a, b) => won(a) - won(b)), pri = exps.filter(e => e.type === "private").sort((a, b) => won(a) - won(b));
       return `합승(1인)은 ${pub[0] ? pub[0].price.replace("1인 ", "") : ""}부터, 전세(일행 전체)는 ${pri[0] ? pri[0].price : ""}부터예요. 가장 싼 합승: ${list(pub.slice(0, 2))}${o.people ? `. ${o.people}명이면 합승 ${(won(pub[0]) * o.people).toLocaleString("ko-KR")}원부터` : ""}.`; },
@@ -2744,6 +2828,7 @@ function planResultHTML() {
       </div>`}
       ${plan.storm && !o.booked ? `<div class="pl-alert">${icon("alert", 18)}<span>요트 운항이 어려울 수 있는 날이에요. 실내 위주 코스로 바꿨어요.</span></div>` : ""}
       ${plan.moved ? `<p class="pl-moved" role="status">오늘 ${plan.moved} 출항은 이미 지났어요. 내일 일정으로 짰어요.</p>` : ""}
+      ${(plan.notices || []).map(x => `<p class="pl-moved" role="status">${esc(x)}</p>`).join("")}
       <p class="pl-date">${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAY[d.getDay()]})</p>
       <ol class="pl-list">${plan.steps.map(planStep).join("")}</ol>
       ${altHTML}
@@ -2828,7 +2913,8 @@ document.addEventListener("change", e => {
   const ex = D.experiences[Number(s.value)], f = s.form;
   if (!ex) return;
   const tag = t => (ex.tags || []).includes(t);
-  f.t.value = fmt(tag("노을 시간대") ? sunsetDepart(new Date()) : tag("오전") ? 600 : 840);
+  const fx = yachtFixedTime(ex);
+  f.t.value = fmt(fx != null ? fx : tag("노을 시간대") ? sunsetDepart(new Date()) : tag("오전") ? 600 : 840);
 });
 document.addEventListener("click", e => {
   const ex = e.target.closest && e.target.closest("[data-plan-ex]");
@@ -3112,7 +3198,7 @@ function pageHome() {
 
 // 안목 코스 페이지 (문장 입력 → 결과)
 // 코스 짜기 자료(약 470KB)는 첫 화면을 그린 뒤에 받아요. 코스 화면에서 아직이면 받은 뒤 다시 그려요.
-const COURSE_FILES = ["course-dict.js?v=22", "course-engine.js?v=22", "course-cases.js?v=22"];
+const COURSE_FILES = ["course-dict.js?v=26", "course-engine.js?v=26", "course-cases.js?v=22"];
 // 추천만 보여 주기 표(약 175KB)는 추천을 물어볼 때만 받아요. 없어도 같은 결과를 바로 계산해요.
 function loadRecs() {
   if (window.COURSE_RECS || window.__recsLoading) return;
