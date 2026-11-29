@@ -93,8 +93,144 @@
     walkLove: "산책", longRide: "오래 타기", shortRide: "짧게 타기", indoor: "실내 위주", work: "콘센트", quick: "빠르게", early: "이른 아침" };
   const BODY_LABEL = { sick: "멀미 걱정", pregnant: "임산부", wheel: "휠체어", stroller: "유모차·아기", walkHard: "많이 못 걸어요", water: "물이 무서워요", coldy: "추위를 타요" };
 
+  /* ---------- 오타 고쳐 읽기 ---------- */
+  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ", JONG = " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+  const isSyl = c => c >= "가" && c <= "힣";
+  function jamo(ch) { const n = ch.charCodeAt(0) - 0xAC00; return [Math.floor(n / 588), Math.floor((n % 588) / 28), n % 28]; }
+  const syl = (c, j, k) => String.fromCharCode(0xAC00 + c * 588 + j * 28 + k);
+  // 한/영을 안 바꾸고 친 글 → 한글 ("zkvp" → "카페")
+  const QW = { q: "ㅂ", w: "ㅈ", e: "ㄷ", r: "ㄱ", t: "ㅅ", y: "ㅛ", u: "ㅕ", i: "ㅑ", o: "ㅐ", p: "ㅔ", a: "ㅁ", s: "ㄴ", d: "ㅇ", f: "ㄹ", g: "ㅎ", h: "ㅗ", j: "ㅓ", k: "ㅏ", l: "ㅣ", z: "ㅋ", x: "ㅌ", c: "ㅊ", v: "ㅍ", b: "ㅠ", n: "ㅜ", m: "ㅡ", Q: "ㅃ", W: "ㅉ", E: "ㄸ", R: "ㄲ", T: "ㅆ", O: "ㅒ", P: "ㅖ" };
+  const V2 = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅜㅣ": "ㅟ", "ㅡㅣ": "ㅢ" };
+  const C2 = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
+  const C2R = Object.fromEntries(Object.entries(C2).map(([k, v]) => [v, k]));
+  function qwertyToHangul(word) {
+    const js = [...word].map(ch => QW[ch] || QW[ch.toLowerCase()]);
+    if (js.some(x => !x)) return null;
+    let out = "", c = null, v = null, f = null, loose = 0;
+    const flush = () => {
+      if (c && v) out += syl(CHO.indexOf(c), JUNG.indexOf(v), f ? JONG.indexOf(f) : 0);
+      else { if (c) { out += c; loose++; } if (v) { out += v; loose++; } }
+      c = v = f = null;
+    };
+    for (const j of js) {
+      if (JUNG.includes(j)) {
+        if (f) { const two = C2R[f]; let next; if (two) { f = two[0]; next = two[1]; } else { next = f; f = null; } flush(); c = next; v = j; }
+        else if (v) { if (V2[v + j]) v = V2[v + j]; else { flush(); v = j; } }
+        else v = j;
+      } else {
+        if (!c && !v) c = j;
+        else if (c && !v) { flush(); c = j; }
+        else if (v && !f) { if (c && JONG.includes(j) && j !== " ") f = j; else { flush(); c = j; } }
+        else if (f) { if (C2[f + j]) f = C2[f + j]; else { flush(); c = j; } }
+      }
+    }
+    flush();
+    return loose ? null : out;
+  }
+  // 낱말 모음 (세 글자 이상): 한 글자쯤 틀린 낱말을 이 중 하나로 맞춰요
+  // 고쳐 읽는 낱말은 이름·메뉴·사람·몸 상태처럼 '무엇'을 가리키는 말만 (말끝·시간 표현은 빼요)
+  const FUZZY_CATS = ["target", "place", "food", "party", "pet", "body", "want", "ask", "company", "from", "transit", "weather"];
+  let _vocab = null;
+  function vocab() {
+    if (_vocab) return _vocab;
+    const L = DICT().lex || {}, byLen = {}, exact = new Set(), latin = new Set(), keyOf = new Map();
+    for (const cat in L) for (const v in L[cat]) {
+      const words = v === "except" ? L[cat][v] : String(L[cat][v]).split("|");
+      for (let w of words) {
+        w = squash(w); if (!w) continue;
+        if (/[A-Za-z]/.test(w)) { for (const t of w.match(/[A-Za-z]+/g)) latin.add(t.toLowerCase()); continue; }
+        if (![...w].every(isSyl)) continue;
+        exact.add(w);
+        if (v !== "except") { if (!keyOf.has(w)) keyOf.set(w, new Set()); keyOf.get(w).add(cat + ":" + v); }
+        if (v === "except" || w.length < 3 || !FUZZY_CATS.includes(cat) || /(요|고|서|면|다|까|죠|해요)$/.test(w)) continue;
+        (byLen[w.length] = byLen[w.length] || []).push({ w, key: cat + ":" + v });
+      }
+    }
+    return (_vocab = { byLen, exact, latin, keyOf });
+  }
+  // 두 낱말이 자음·모음 하나만 다른지 (같은 글자 수)
+  function nearOne(a, b) {
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === b[i]) continue;
+      if (++diff > 1) return false;
+      const x = jamo(a[i]), y = jamo(b[i]);
+      if ((x[0] !== y[0]) + (x[1] !== y[1]) + (x[2] !== y[2]) > 1) return false;
+    }
+    return diff === 1;
+  }
+  function fuzzyWord(word) {
+    const V = vocab();
+    // 낱말 안에 이미 아는 말(두 글자 이상)이 있으면: 그 글자는 안 바꾸고, 새로 알게 되는 뜻이 있을 때만 고쳐요
+    // ("사내랑"→"아내랑" X, "아이이랑"→"아이와랑" X, "버거윅스"→"버거웍스" O)
+    const inExact = new Map(), known = new Set(); let longest = 0;
+    for (let i = 0; i < word.length - 1; i++) for (let n = 2; i + n <= word.length && n <= 10; n++) {
+      const sub = word.slice(i, i + n);
+      if (V.exact.has(sub)) { longest = Math.max(longest, n); for (let k = i; k < i + n; k++) inExact.set(k, Math.max(inExact.get(k) || 0, n)); for (const key of V.keyOf.get(sub) || []) known.add(key); }
+    }
+    // 아는 말 + 조사·말끝이면 그대로 ("유아하고", "아이랑")
+    for (let n = 2; n < word.length; n++) if (V.exact.has(word.slice(0, n)) && /^(하고|이랑|랑|와|과|도|는|은|이|가|를|을|에|에서|에게|로|으로|만|이요|요|이에요|예요|이나|나|까지|부터|처럼|같이|하구|도요|만요|랑요|하고요|한테)$/.test(word.slice(n))) return null;
+    // 이미 아는 짧은 말(두 글자) 안의 글자는 네 글자 이상 긴 낱말로 고칠 때만, 아는 뜻은 두 글자 이상 더 긴 낱말일 때만 바꿔요
+    const okCand = (x, win) => (!known.has(x.key) || x.w.length >= longest + 2) && ![...x.w].some((c, k) => c !== win[k] && inExact.has(k) && !(inExact.get(k) <= 2 && x.w.length >= 4));
+    for (let n = Math.min(10, word.length); n >= 3; n--) {
+      const win = word.slice(0, n), cands = (V.byLen[n] || []).filter(x => nearOne(win, x.w) && okCand(x, win));
+      if (!cands.length) continue;
+      const keys = new Set(cands.map(x => x.key));
+      if (keys.size === 1 || new Set(cands.map(x => x.w)).size === 1) return { from: win, to: cands[0].w };
+      return null;                                   // 뜻이 둘로 갈리면 안 고쳐요
+    }
+    return null;
+  }
+  function normalize(text) {
+    const D = DICT(), fixes = [];
+    let t = String(text || "").normalize("NFC");
+    t = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, " ")
+      .replace(/(?:ㅋ|ㅎ){2,}|ㅠ+|ㅜ{2,}|ㅡㅡ|\^\^|;;+|~+/g, " ").replace(/!{2,}/g, "!").replace(/\?{2,}/g, "?");
+    for (const [k, v] of Object.entries(D.chosung || {})) t = t.split(k).join(v);
+    // 영어 시각·인원 ("3pm", "4 people")
+    t = t.replace(/(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])/gi, (_, h, mm, ap) => `${/^p/i.test(ap) ? "오후" : "오전"} ${h}시${mm && mm !== "00" ? ` ${mm}분` : ""}`)
+      .replace(/(\d{1,2})\s*(people|persons|pax|ppl|adults|guests)\b/gi, "$1명");
+    // 영어 낱말·한영 전환 안 한 글
+    const EN = D.english || {}, STOP = new Set(String(D.englishStop || "").split("|"));
+    if (EN["how much"]) t = t.replace(/how\s+much/gi, EN["how much"]);
+    let en = 0;
+    // 한영 전환을 안 한 문장인지: 세 글자 이상 영어 덩어리가 대부분 한글로 바뀌면 짧은 덩어리("Wk"=짜)도 바꿔요
+    const toks = t.match(/[A-Za-z]{3,}/g) || [];
+    const qwMode = toks.length > 0 && toks.filter(w => !EN[w.toLowerCase()] && !STOP.has(w.toLowerCase()) && qwertyToHangul(w)).length * 2 >= toks.length;
+    t = t.replace(/[A-Za-z][A-Za-z'é]*/g, w => {
+      const lw = w.toLowerCase();
+      if (qwMode && !EN[lw] && !/^(ktx|srt|suv)$/i.test(w)) { const h = qwertyToHangul(w); if (h) { fixes.push({ from: w, to: h }); return h; } }
+      if (EN[lw]) { en++; return " " + EN[lw] + " "; }
+      if (STOP.has(lw)) { en++; return " "; }
+      if (/^(ktx|srt|am|pm|ok|vip|sns|wifi|atm|cctv|kb|gs|cu|suv|rv)$/i.test(w) || vocab().latin.has(lw) || (w.length <= 5 && w === w.toUpperCase())) return w;
+      if (w.length >= 3) { const h = qwertyToHangul(w); if (h) { fixes.push({ from: w, to: h }); return h; } }
+      return w;
+    });
+    if (en >= 2) fixes.push({ from: "영어", to: "한국어" });
+    // 늘여 쓴 말 ("카페에에에" → "카페에")
+    t = t.replace(/([에오요우아어이유여])\1{2,}/g, "$1");
+    // 자주 틀리는 말
+    const TY = Object.entries(D.typo || {}).sort((a, b) => b[0].length - a[0].length);
+    for (const [bad, good] of TY) {
+      if (vocab().exact.has(bad)) continue;                 // 사전에 있는 말(댕댕이·냥이 등)은 그대로
+      const re = new RegExp((bad.length <= 1 ? "(?<![가-힣])" : "") + bad.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+      if (re.test(t)) { t = t.replace(re, good); if (!(D.typoQuiet || []).includes(bad)) fixes.push({ from: bad, to: good }); }
+    }
+    t = t.replace(/(?<![가-힣])낼(?=\s|$|오전|오후|아침|점심|저녁|밤|요트|은|도|쯤|날|이나|모레|[,.!?])/g, () => { fixes.push({ from: "낼", to: "내일" }); return "내일"; });
+    t = t.replace(/(?<![가-힣])모래(?=\s*(오전|오후|아침|점심|저녁|에|요트|가요|갈|탈|날|쯤|$))/g, () => { fixes.push({ from: "모래", to: "모레" }); return "모레"; });
+    // 한 글자쯤 틀린 낱말 (낱말 첫머리부터 세 글자 이상)
+    t = t.replace(/[가-힣]{3,}/g, word => {
+      const f = fuzzyWord(word);
+      if (!f) return word;
+      fixes.push(f);
+      return f.to + word.slice(f.from.length);
+    });
+    return { text: t.replace(/\s{2,}/g, " ").trim(), fixes, english: en >= 2 || (en >= 1 && !/[가-힣]/.test(String(text || ""))) };
+  }
+
   function parse(text, now = new Date()) {
-    const raw = String(text || "");
+    const norm = normalize(text);
+    const raw = norm.text;
     const s = packed(raw);            // 사전 찾기용 (띄어쓰기 정보 포함)
     const sq = s.s;                   // 띄어쓰기 없는 글자 (정규식용)
     const o = { q: raw, found: [], wants: {}, body: {} };
@@ -117,7 +253,7 @@
       let d = new Date(now.getFullYear(), 11, 25); if (diffTo(d) < 0) d = new Date(now.getFullYear() + 1, 11, 25);
       hit("day", diffTo(d), "크리스마스");
     } else {
-      const re = /(\d{1,2})\s*일(?!\s*(뒤|후|이나|정도|간|동안|째|치|에\s*한)|요|욜)/g; let dm;
+      const re = /(\d{1,2})\s*일(?!\s*(뒤|후|이나|정도|간|동안|째|치|에\s*한)|요|욜|정|반|행|단|부|찍|회|등)/g; let dm;
       while ((dm = re.exec(raw))) {
         const before = raw.slice(Math.max(0, dm.index - 3), dm.index);
         if (/박\s*$|월\s*$|\d$/.test(before)) continue;
@@ -272,13 +408,29 @@
     // 궁금한 것 (질문)
     o.ask = [...new Set(findAll("ask", s).map(h => h.v))];
 
+    // 예산: "1인 3만원 이하", "둘이 10만원 안으로", "총 30만원까지"
+    {
+      const bm = raw.match(/(\d+(?:\.\d+)?)\s*만\s*(?:(\d)\s*천\s*)?원?(?![원\s]*대)|(\d{1,3}(?:,\d{3})+|\d{5,})\s*원(?!\s*대)/);
+      if (bm && (/원|예산|이하|이내|안으로|안쪽|까지|미만|넘지|내로|정도|으로|로/.test(raw.slice(bm.index, bm.index + bm[0].length + 6)) || /예산/.test(raw))) {
+        const amt = bm[3] ? Number(bm[3].replace(/,/g, "")) : Math.round(Number(bm[1]) * 10000 + (bm[2] ? Number(bm[2]) * 1000 : 0));
+        if (amt >= 5000 && amt <= 5000000) {
+          const per = /(1\s*인|인당|한\s*명당|1\s*명당|명당|사람당|각자|한\s*사람)/.test(raw.slice(Math.max(0, bm.index - 8), bm.index + bm[0].length + 4));
+          o.budget = { amount: amt, per };
+          // "1인 3만원"의 '1인'은 사람 수가 아니에요
+          if (per && o.people === 1 && !/(혼자|1\s*명(?!\s*당)|나\s*혼자|솔로)/.test(raw)) { delete o.people; o.found = o.found.filter(f => f !== "1명"); if (o.party === "solo") { delete o.party; o.found = o.found.filter(f => f !== PARTY_LABEL.solo); } }
+          const man = amt % 10000 === 0 ? `${amt / 10000}만원` : `${amt.toLocaleString("ko-KR")}원`;
+          o.found.push(`예산 ${per ? "1인 " : "총 "}${man}`);
+        }
+      }
+    }
+
     // 추천만 원하는지: "카페 추천해줘", "맛집 알려줘", "요트만 추천", "카페랑 식당 추천"
     const tg = new Set(findAll("target", s).map(h => h.v));
     // 메뉴·빵만 말했을 땐 "어디서 팔아요?"처럼 가게를 묻는 말이 있어야 추천만 보여 줘요 ("대게 먹고 싶어요 추천해줘"는 하루 코스)
     const askShop = /어디|어딨|파는\s*(곳|데|집)|맛있는\s*(곳|데|집)|잘하는\s*(곳|데|집)|유명한\s*(곳|데|집)|맛집/.test(raw);
     if (!tg.size && askShop) { if (o.food) tg.add("food"); else if (o.bakery || o.wants.dessert) tg.add("cafe"); }
     const endNoun = /(카페|커피숍|빵집|베이커리|디저트|식당|맛집|밥집|음식점|횟집|술집|레스토랑|요트투어|곳|데|집)\s*(는요|은요|요|좀|들)?\s*[?？.!~]*\s*$/.test(raw.trim()) || /요트\s*(추천|종류|비교|뭐|어떤)/.test(raw);
-    const verb = findAll("recVerb", s).length > 0 || /[?？]\s*$/.test(raw.trim()) || endNoun || (s.length <= 8 && !tg.has("yacht"));
+    const verb = askShop || (norm.english && !findAll("courseSig", s).length) || findAll("recVerb", s).length > 0 || /[?？]\s*$/.test(raw.trim()) || endNoun || (s.length <= 8 && !tg.has("yacht"));
     // "카페만 알려줘"처럼 '만' 바로 뒤에 추천 말이 올 때만 (그냥 "카페만"은 코스에서 식사를 빼는 뜻)
     const om = raw.match(/(카페|커피숍|빵집|디저트|식당|맛집|밥집|요트)\s*(만|위주로만|만요)\s*(좀\s*)?(추천|알려|보여|골라|찾아|소개|리스트|목록)/);
     const only = !!om;
@@ -305,6 +457,11 @@
     const co = best(findAll("company", s));
     if (co) { o.company = co.v; o.found.push({ clubyacht: "클럽요트마스터", lunarossa: "루나로사", yachtgallery: "요트갤러리", marinaho: "강릉마리나호" }[co.v]); }
     if (findAll("booked", s).length) { o.bookedText = true; o.found.push("이미 예약"); o.ask = o.ask.filter(a => a !== "book"); }
+    // 고쳐 읽은 말 표시 (최대 3개)
+    o.typed = String(text || ""); o.fixes = norm.fixes;
+    const fx = norm.fixes.filter(f => f.from !== "영어").slice(0, 3).map(f => `'${f.from}' → ${f.to}`);
+    if (norm.fixes.some(f => f.from === "영어")) fx.unshift("영어로 쓴 말을 읽었어요");
+    o.found.push(...fx);
     return o;
   }
 
@@ -479,7 +636,16 @@
 
   /* ---------- 요트 순위 (사이트 index.html 의 rankYachts 가 이걸 불러요) ---------- */
   const durMin = s => { const t = String(s || ""); const h = t.match(/(\d+)\s*시간/), m = t.match(/(\d+)\s*분/); return (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0) || 60; };
-  function rankYachts(o, D) {
+  // 요트 값: 1인 요금이면 사람 수만큼, 전세는 그대로
+  function yachtCost(e, o) {
+    const m = String(e.price || "").match(/([\d,]+)\s*원/); if (!m) return null;
+    const p = Number(m[1].replace(/,/g, "")), ppl = Math.max(1, o.people || 2), perPrice = /^1인/.test(e.price || "");
+    const total = perPrice ? p * ppl : p, per = Math.round(total / ppl);
+    let fits = null, over = 0;
+    if (o.budget) { const lim = o.budget.per ? o.budget.amount : o.budget.amount; const val = o.budget.per ? per : total; fits = val <= lim; over = Math.max(0, val - lim); }
+    return { total, per, ppl, fits, over };
+  }
+  function rankYachts(o, D, hooks) {
     const tag = (e, t) => (e.tags || []).includes(t);
     const price = e => { const m = String(e.price || "").match(/([\d,]+)\s*원/); return m ? Number(m[1].replace(/,/g, "")) : 1e9; };
     const ord = id => (D.companies || []).findIndex(c => c.id === id);
@@ -500,6 +666,8 @@
       if (o.swim) s += /수영/.test(e.name) ? 40 : -5;
       if (o.sick) s += durMin(e.duration) <= 60 ? 10 : -10;
       if (o.cheap) s -= price(e) / 20000;
+      if (o.budget) { const c = yachtCost(e, o); if (c) s += c.fits ? 25 : -70 - c.over / 10000; }
+      if (hooks && hooks.extra) s += hooks.extra(e, o) || 0;
       return { e, s, p: price(e), c: ord(e.company) };
     });
     return list.sort((a, b) => b.s - a.s || a.p - b.p || a.c - b.c).map(x => x.e);
@@ -549,6 +717,7 @@
     const allowed = kind === "cafe" ? CAFE_PREFS : kind === "food" ? FOOD_WANTS : ["wine", "swim", "private", "cheap", "longRide", "shortRide"];
     const extra = Object.keys(o.wants || {}).filter(k => o.wants[k] && !allowed.includes(k) && !(kind === "cafe" && k === "bakery"));
     if (o.company || (o.car && (o.wants || {}).beer) || (kind !== "cafe" && o.bakery)) return false;
+    if (kind === "yacht" && (o.budget || (o.people || 0) > 8 || o.time != null)) return false;
     const need = kind === "yacht" ? (Object.keys(o.body || {}).some(k => o.body[k]) ? null : "none") : needOf(o);
     if (need == null || (need !== "none" && recPref(kind, o) !== "none")) return false;   // 몸 조건 표는 취향 없음일 때만
     return recPref(kind, o) != null && !extra.length
@@ -609,7 +778,7 @@
       const ids = lookupRec("yacht", keyRec("yacht", o, 0, 0, {}));
       if (ids && ids.length) { ranked = ids.map(i => D.experiences[i]).filter(Boolean); fromTable = true; }
     }
-    if (!ranked) ranked = rankYachts(o, D);
+    if (!ranked) ranked = rankYachts(o, D, ctx.hooks);
     // 반려동물이면 동반 가능한 코스만
     if (o.pet || o.party === "pet") { const ok = ranked.filter(e => (e.tags || []).includes("반려동물 동반")); if (ok.length) ranked = ok; }
     // 업체를 골고루: 업체마다 가장 잘 맞는 코스 하나씩 먼저, 그다음 나머지 (업체를 말했으면 그대로)
@@ -729,6 +898,6 @@
       move: { kind: "move", text: `마리나까지 걸어서 약 ${x.mv}분` } };
   }
 
-  root.YF = { NEEDS, needOf, rankYachts, recommend, recommendYachts, recTime, recPref, simpleRec, keyRec, CAFE_PREFS, FOOD_PREFS, YACHT_PREFS, REC_HOURS: HOURS, durMin, endBuffer, planBeforeFast, order, fitScore, rng, PICK, parse, score, profile, planAfter, planAfterFast, planBefore, openAt, simple, keyAfter, keyBefore, lookup, weatherClass,
+  root.YF = { normalize, qwertyToHangul, fuzzyWord, yachtCost, NEEDS, needOf, rankYachts, recommend, recommendYachts, recTime, recPref, simpleRec, keyRec, CAFE_PREFS, FOOD_PREFS, YACHT_PREFS, REC_HOURS: HOURS, durMin, endBuffer, planBeforeFast, order, fitScore, rng, PICK, parse, score, profile, planAfter, planAfterFast, planBefore, openAt, simple, keyAfter, keyBefore, lookup, weatherClass,
     DIM, STAY, hm, fmt, r10, isMeal, TAG_TEXT, PARTY_LABEL };
 })(typeof window !== "undefined" ? window : globalThis);

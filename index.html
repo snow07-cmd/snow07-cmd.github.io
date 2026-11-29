@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v27">
+  <meta name="site-version" content="v28">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -2477,7 +2477,15 @@ function yachtFixedTime(e) {
 }
 
 // 맞춤 요트 고르기 (점수 순)
+// 정원·이름 속 출항 시각 (엔진의 요트 순위에 더해요)
+const YACHT_HOOKS = { extra: (e, o) => {
+  let s = 0;
+  const cap = yachtCap(e); if (o.people && cap && o.people > cap) s -= 80;
+  const fx = yachtFixedTime(e); if (o.time != null && fx != null && fx !== o.time) s -= 60;
+  return s;
+} };
 function rankYachts(o) {
+  if (window.YF && YF.rankYachts && YF.yachtCost) return YF.rankYachts(o, D, YACHT_HOOKS);
   const tag = (e, t) => (e.tags || []).includes(t);
   const price = e => { const m = String(e.price || "").match(/([\d,]+)\s*원/); return m ? Number(m[1].replace(/,/g, "")) : 1e9; };
   const order = id => (D.companies || []).findIndex(c => c.id === id);
@@ -2519,6 +2527,18 @@ function totalPrice(e, people) {
   return `${people}명 ${(Number(m[1].replace(/,/g, "")) * people).toLocaleString("ko-KR")}원`;
 }
 
+// 예산 안내 한 줄
+function budgetNote(e, o) {
+  if (!o.budget || !e || !(window.YF && YF.yachtCost)) return "";
+  const c = YF.yachtCost(e, o); if (!c) return "";
+  const won = n => n.toLocaleString("ko-KR") + "원";
+  const lim = `${o.budget.per ? "1인 " : ""}${won(o.budget.amount)}`;
+  if (c.fits) return `예산(${lim}) 안에 드는 코스예요: ${c.ppl}명 기준 ${won(c.total)}${c.ppl > 1 ? ` (1인 ${won(c.per)})` : ""}.`;
+  const cheap = (D.experiences || []).filter(x => x.type !== "special").map(x => ({ x, c: YF.yachtCost(x, o) })).filter(y => y.c).sort((p, q) => p.c.total - q.c.total)[0];
+  const cheapTxt = cheap && cheap.x !== e ? ` 가장 싼 코스는 ${cheap.x.name}(${o.budget.per ? `1인 ${won(cheap.c.per)}` : won(cheap.c.total)})이에요.` : "";
+  return `예산(${lim}) 안에 드는 요트가 없어요. 고른 코스는 ${o.budget.per ? `1인 ${won(c.per)}` : `${c.ppl}명 기준 ${won(c.total)}`}으로 ${won(c.over)} 더 들어요.${cheapTxt}`;
+}
+
 // 일정 만들기
 function makePlan(o) {
   // 오늘 이미 지난(30분 안 남은) 출항 시각이면 내일 같은 시각으로 바꿔 짜요
@@ -2549,6 +2569,7 @@ function makePlan(o) {
     dep = o.time != null ? o.time : slotTime(o.slot, date);
     const fx = yachtFixedTime(pick);
     if (fx != null && fx !== dep) { why.push(`${pick.name}는 ${fmt(fx)} 출항이라 그 시각에 맞췄어요.`); dep = fx; }
+    const bw = budgetNote(pick, o); if (bw) why.push(bw);
   }
   const notices = [];
   if (o.booked) {
@@ -2764,20 +2785,21 @@ function recPlaceBlock(kind, o, n) {
   return { html: `<h3 class="rec-h">추천 ${label} ${r.items.length}곳</h3>${warn}<ol class="rec-list">${r.items.map((x, i) => recPlaceCard(x, i, kind, o, r.min)).join("")}</ol>`, r };
 }
 function recYachtBlock(o, n) {
-  const r = YF.recommendYachts({ o: Object.assign({}, o, { slot: o.rawSlot || null }), D, n });
-  return `<h3 class="rec-h">추천 요트 ${r.items.length}개</h3>${o.pet ? `<p class="pl-moved" role="status">반려동물과 함께 탈 수 있는 코스만 골랐어요.</p>` : ""}<ol class="rec-list">${r.items.map((e, i) => {
+  const r = YF.recommendYachts({ o: Object.assign({}, o, { slot: o.rawSlot || null }), D, n, hooks: YACHT_HOOKS });
+  const bn = o.budget && r.items[0] ? budgetNote(r.items[0], o) : "";
+  return `<h3 class="rec-h">추천 요트 ${r.items.length}개</h3>${bn ? `<p class="pl-moved" role="status">${esc(bn)}</p>` : ""}${o.pet ? `<p class="pl-moved" role="status">반려동물과 함께 탈 수 있는 코스만 골랐어요.</p>` : ""}<ol class="rec-list">${r.items.map((e, i) => {
     const c = (D.companies || []).find(x => x.id === e.company);
     const tot = totalPrice(e, o.people);
     return `<li class="rec-card">
       <div class="rec-top"><span class="rec-n">${i + 1}</span><h3>${esc(e.name)}</h3><span class="walk">${esc(c ? c.name : "")}</span></div>
       ${(e.tags || []).length ? `<div class="rec-tags">${e.tags.slice(0, 4).map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
-      <p class="rec-meta">${esc([e.duration, e.price, tot && `(${tot})`].filter(Boolean).join(" · "))}</p>
+      <p class="rec-meta">${esc([e.duration, e.price, tot && `(${tot})`].filter(Boolean).join(" · "))}${o.budget ? (() => { const c = YF.yachtCost(e, o); return c ? ` <b class="${c.fits ? "open" : "closed"}">${c.fits ? "예산 안" : "예산 넘음"}</b>` : ""; })() : ""}</p>
       ${e.note ? `<p class="rec-note">${esc(e.note)}</p>` : ""}
       <div class="pl-row"><a class="pl-more" href="#/yacht" data-company="${esc(e.company || "")}">코스·예약 보기</a><span></span></div>
     </li>`; }).join("")}</ol>`;
 }
 function recItemsForShare(o) {
-  if (o.mode === "yacht") return YF.recommendYachts({ o: Object.assign({}, o, { slot: o.rawSlot || null }), D, n: 5 }).items.map(e => { const c = (D.companies || []).find(x => x.id === e.company); return `${e.name}${c ? ` (${c.name})` : ""}`; });
+  if (o.mode === "yacht") return YF.recommendYachts({ o: Object.assign({}, o, { slot: o.rawSlot || null }), D, n: 5, hooks: YACHT_HOOKS }).items.map(e => { const c = (D.companies || []).find(x => x.id === e.company); return `${e.name}${c ? ` (${c.name})` : ""}`; });
   const ks = o.mode === "places" ? ["cafe", "food"] : [o.mode];
   return ks.flatMap(k => recPlaces(k, o, o.mode === "places" ? 4 : 5).items.map(x => x.p.name));
 }
@@ -3207,12 +3229,12 @@ function pageHome() {
 
 // 안목 코스 페이지 (문장 입력 → 결과)
 // 코스 짜기 자료(약 470KB)는 첫 화면을 그린 뒤에 받아요. 코스 화면에서 아직이면 받은 뒤 다시 그려요.
-const COURSE_FILES = ["course-dict.js?v=27", "course-engine.js?v=27", "course-cases.js?v=27"];
+const COURSE_FILES = ["course-dict.js?v=28", "course-engine.js?v=28", "course-cases.js?v=28"];
 // 추천만 보여 주기 표(약 175KB)는 추천을 물어볼 때만 받아요. 없어도 같은 결과를 바로 계산해요.
 function loadRecs() {
   if (window.COURSE_RECS || window.__recsLoading) return;
   window.__recsLoading = true;
-  const s = document.createElement("script"); s.src = "course-recs.js?v=27"; s.onerror = () => { window.__recsLoading = false; };
+  const s = document.createElement("script"); s.src = "course-recs.js?v=28"; s.onerror = () => { window.__recsLoading = false; };
   document.head.appendChild(s);
 }
 function loadCourse() {
