@@ -2534,6 +2534,9 @@ function busLine(from) {
   const bus = tr && (tr.options || []).filter(x => x.type === "bus").sort((a, b) => (parseInt(String(b.freq).replace(/\D/g, "")) || 0) - (parseInt(String(a.freq).replace(/\D/g, "")) || 0))[0];
   return bus ? `${tr.from.replace(/^강릉\s+/, "")}에서 ${bus.no}번 버스 ${bus.time}, 안목커피거리 정류장에서 내려요` : "버스는 안목커피거리 정류장에서 내려요";
 }
+// 받침에 맞춘 조사: "세일링 1시간은", "일몰 코스는" (괄호·숫자로 끝나면 앞 글자 기준)
+function eunOnly(w) { const t = String(w || "").replace(/[\s)\]]+$/, ""), c = t.charCodeAt(t.length - 1); if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 ? "은" : "는"; return /[013678]$/.test(t) ? "은" : "는"; }
+function eun(w) { return `${w}${eunOnly(w)}`; }
 // 강릉역·터미널·공항에서 안목까지 걸리는 시간 (자료의 버스·택시 시간으로)
 function travelFrom(from, car) {
   if (from === "here" || !from) return { min: 0, text: "" };
@@ -2611,7 +2614,7 @@ function makePlan(o) {
     pick = ranked[(o.yacht || 0) % Math.max(ranked.length, 1)];
     dep = o.time != null ? o.time : slotTime(o.slot, date);
     const fx = yachtFixedTime(pick);
-    if (fx != null && fx !== dep) { why.push(`${pick.name}는 ${fmt(fx)} 출항이라 그 시각에 맞췄어요.`); dep = fx; }
+    if (fx != null && fx !== dep) { why.push(`${eun(pick.name)} ${fmt(fx)} 출항이라 그 시각에 맞췄어요.`); dep = fx; }
     const bw = budgetNote(pick, o); if (bw) why.push(bw);
   }
   const notices = [];
@@ -2619,7 +2622,7 @@ function makePlan(o) {
     const nm = new Date().getHours() * 60 + new Date().getMinutes();
     if (!o.day && dep < nm) notices.push(`예약 시각 ${fmt(dep)}이 이미 지났어요. 날짜(오늘·내일·모레)를 다시 확인해 주세요.`);
     const fx = yachtFixedTime(pick);
-    if (fx != null && fx !== dep) notices.push(`${pick.name}는 이름처럼 ${fmt(fx)} 출항 코스예요. 예약한 출항 시각을 다시 확인해 주세요.`);
+    if (fx != null && fx !== dep) notices.push(`${eun(pick.name)} 이름처럼 ${fmt(fx)} 출항 코스예요. 예약한 출항 시각을 다시 확인해 주세요.`);
   }
   const comp = pick && (D.companies || []).find(c => c.id === pick.company);
   let t;
@@ -2683,13 +2686,13 @@ function makePlan(o) {
   if (o.kid) why.push("아이는 보호자가 가까이에서 지켜봐 주세요. 계류장 물가는 위험해요.");
   if (o.people && pick && pick.type !== "private" && o.people >= 9 && !(yachtCap(pick) && o.people > yachtCap(pick))) why.push(`${o.people}명이면 합승 코스 정원을 넘을 수 있어요. 전세 코스를 업체에 문의해 주세요.`);
   const cap = yachtCap(pick);
-  if (o.people && !cap && o.people > 12 && !storm && pick) notices.push(`${pick.name}는 최대 인원 정보가 없어요. ${o.people}명 단체는 업체에 꼭 확인해 주세요.`);
+  if (o.people && !cap && o.people > 12 && !storm && pick) notices.push(`${eun(pick.name)} 최대 인원 정보가 없어요. ${o.people}명 단체는 업체에 꼭 확인해 주세요.`);
   if (o.mixed) why.push("아이와 어르신이 함께라 짧은 코스와 가까운 실내 위주로, 두 분 모두 편한 곳을 골랐어요.");
   if (o.sickSome) why.push("일행 중 멀미가 걱정되는 분이 있어 짧은 코스를 먼저 골랐어요. 그분은 탑승 1시간 전에 멀미약을 드세요.");
-  if (o.exclude && o.exclude.length) why.push(`말씀대로 ${o.exclude.join(", ")}은(는) 뺐어요.`);
+  if (o.exclude && o.exclude.length) why.push(`말씀대로 ${o.exclude.join(", ")}${eunOnly(o.exclude[o.exclude.length - 1])} 뺐어요.`);
   if (o.noMenu && o.noMenu.length) why.push(`${o.noMenu.join(", ")} 가게는 빼고 골랐어요.`);
   if (o.holiday) why.push(`${o.holiday === "설" ? "설" : "추석"} 연휴에는 가게·업체가 쉬거나 시간이 바뀔 수 있어요. 미리 확인해 주세요.`);
-  if (pick && pick.months && !pick.months.includes(o.month)) why.push(`${pick.name}는 ${pick.months.join("·")}월에만 운영해요.`);
+  if (pick && pick.months && !pick.months.includes(o.month)) why.push(`${eun(pick.name)} ${pick.months.join("·")}월에만 운영해요.`);
   if (o.swim && pick && !/수영/.test(pick.name) && !(o.month === 7 || o.month === 8)) why.push("요트 수영 코스는 7~8월에만(오후 2시~4시) 운영해서 다른 코스를 골랐어요.");
   if (cap && o.people && o.people > cap && !storm) notices.push(`${o.people}명은 이 요트 정원(최대 ${cap}명)을 넘어요. 두 척으로 나눠 타거나, 업체에 단체 탑승을 꼭 문의해 주세요.`);
   if (storm && o.booked) notices.push("특보가 있는 날이에요. 예약한 요트가 뜨는지 업체에 꼭 확인해 주세요. 운항이 취소되면 업체가 연락하고 환불해 줘요.");
