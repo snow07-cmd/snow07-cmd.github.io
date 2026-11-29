@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- 보안: 이 사이트가 불러올 수 있는 곳을 정해 둬요 (외부 스크립트·플러그인 차단, 날씨는 GitHub에서만, 폼은 이 사이트로만) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com https://script.google.com https://script.googleusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v28">
+  <meta name="site-version" content="v29">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -786,6 +786,9 @@ body { font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui
 .pl-yacht .pl-box { background: var(--soft); border: 2px solid var(--primary); }
 .pl-sun .pl-box { background: #FFF3E6; } .pl-sun .pl-dot { border-color: #E39A58; } .pl-sun small { color: #A9622A; }
 .pl-box small { font-size: 12px; color: var(--sub); font-weight: 700; }
+.ask-privacy { font-size: 12px; color: var(--sub); margin: 6px 2px 0; }
+.pl-note-s { font-size: 13px; color: var(--sub); margin: 2px 0 0; }
+.pl-it.pl-spot .pl-dot { background: #7a5af8; }
 .pl-box h3 { font-size: 16px; font-weight: 800; margin-top: 2px; letter-spacing: -.02em; }
 .pl-box p { font-size: 13px; color: var(--sub); margin-top: 2px; }
 .pl-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
@@ -970,6 +973,8 @@ window.SITE_DATA = {
     name: "요트핏",
     subtitle: "강릉 마리나 안내",
     contact: "qkrwornr5833@naver.com",   // 사이트 문의 메일
+    // 손님이 코스 짜기에 쓴 문장 모으기: 구글 시트 Apps Script '웹 앱' 주소를 넣으면 켜져요 (비어 있으면 꺼짐)
+    collectUrl: "",
     yachtContact: "요트 예약·문의는 각 요트 업체 예약 페이지에서 해 주세요.",
     notice: "요금과 운영 시간은 업체 사정에 따라 달라질 수 있어요.",
     address: "강원특별자치도 강릉시 창해로14번길 51-20",
@@ -1091,7 +1096,7 @@ window.SITE_DATA = {
       name: "클럽요트마스터",
       photo: "photos/clubyacht.jpg",
       place: "강릉항요트마리나 선착장",
-      capacity: "최소 2명, 최대 12명",
+      capacity: "최소 2명, 최대 10명",
       reserve: "네이버 스마트스토어, 마이리얼트립",
       refund: "풍랑주의보 등 날씨가 나쁘면 운항이 취소돼요. 전날 오전 9시까지 취소하면 전액 환불돼요.",
       links: [
@@ -1101,9 +1106,9 @@ window.SITE_DATA = {
     { id: "lunarossa",
       name: "루나로사 요트클럽",
       place: "강릉항요트마리나 선착장",
-      capacity: "최소 1명, 최대 11명",
+      capacity: "최소 2명, 최대 11명 (프라이빗은 8명까지 기본 요금, 9~11명은 1인당 20,000원 추가)",
       reserve: "네이버 스마트스토어",
-      refund: "업체에 직접 문의해 주세요.",
+      refund: "전날 오전 9시 전에 취소하면 전액 환불돼요. 그 뒤에는 환불이 안 돼요.",
       links: [
         { label: "네이버 스마트스토어", url: "https://smartstore.naver.com/lunarossa" }
       ] },
@@ -1120,9 +1125,9 @@ window.SITE_DATA = {
     { id: "marinaho",
       name: "강릉마리나호",
       place: "강릉항요트마리나 선착장",
-      capacity: "최소 2명",
+      capacity: "최소 2명 (최대 인원 정보 없음, 단체는 업체에 확인)",
       reserve: "마이리얼트립",
-      refund: "업체에 직접 문의해 주세요.",
+      refund: "전날 오전 9시 전에 취소하면 전액 환불돼요. 그 뒤에는 환불이 안 돼요.",
       links: [
         { label: "마이리얼트립", url: "https://experiences.myrealtrip.com/products/3886593" }
       ],
@@ -1146,11 +1151,13 @@ window.SITE_DATA = {
     { company: "clubyacht", type: "public",  name: "오전 10시 코스",   duration: "1시간",     price: "1인 30,000원", tags: ["오전", "퍼블릭(합승)"] },
     { company: "clubyacht", type: "public",  name: "세일링 1시간 코스", duration: "1시간",     price: "1인 40,000원", tags: ["퍼블릭(합승)"] },
     { company: "clubyacht", type: "public",  name: "일몰 코스",        duration: "1시간 30분", price: "1인 50,000원", tags: ["노을 시간대", "노을 감상", "퍼블릭(합승)"] },
-    { company: "clubyacht", type: "public",  name: "요트 수영 코스",    duration: "2시간",     price: "1인 60,000원", tags: ["퍼블릭(합승)"] },
+    { company: "clubyacht", type: "public",  name: "요트 수영 코스",    duration: "2시간",     price: "1인 60,000원", months: [7, 8], depart: "14:00",
+      note: "7~8월에만, 오후 2시~4시에 운영해요.", tags: ["퍼블릭(합승)"] },
     { company: "clubyacht", type: "private", name: "조조할인 코스",     duration: "1시간",     price: "250,000원", note: "가장 저렴한 전세 코스예요.", tags: ["오전", "프라이빗(단독)"] },
     { company: "clubyacht", type: "private", name: "1시간 전세 코스 (10명)",      duration: "1시간",     price: "300,000원",   tags: ["프라이빗(단독)"] },
     { company: "clubyacht", type: "private", name: "일몰 코스 (10명)",            duration: "1시간 30분", price: "400,000원",   tags: ["노을 시간대", "노을 감상", "프라이빗(단독)"] },
-    { company: "clubyacht", type: "private", name: "요트 수영 코스 (10명)",       duration: "2시간",     price: "500,000원",   tags: ["프라이빗(단독)"] },
+    { company: "clubyacht", type: "private", name: "요트 수영 코스 (10명)",       duration: "2시간",     price: "500,000원",   months: [7, 8], depart: "14:00",
+      note: "7~8월에만, 오후 2시~4시에 운영해요.", tags: ["프라이빗(단독)"] },
     { company: "clubyacht", type: "private", name: "5시간 전세 (8명)",            duration: "5시간",     price: "1,000,000원", tags: ["프라이빗(단독)"] },
     { company: "clubyacht", type: "special", name: "새해 해돋이 항해 (1월 1일)",  duration: "",          price: "1인 60,000원", note: "2027년 일정은 업체에 확인해 주세요." },
     { company: "clubyacht", type: "special", name: "울릉도 1박 2일 올빼미 항해",   duration: "1박 2일",   price: "1인 600,000원" },
@@ -1160,22 +1167,22 @@ window.SITE_DATA = {
     { company: "lunarossa", type: "public",  name: "1시간 코스",           duration: "1시간",     price: "1인 40,000원",  tags: ["퍼블릭(합승)"] },
     { company: "lunarossa", type: "public",  name: "1시간 30분 코스",      duration: "1시간 30분", price: "1인 50,000원",  tags: ["퍼블릭(합승)"] },
     { company: "lunarossa", type: "public",  name: "일몰 코스",            duration: "1시간 30분", price: "1인 50,000원",  tags: ["노을 시간대", "노을 감상", "퍼블릭(합승)"] },
-    { company: "lunarossa", type: "private", name: "얼리버드 (오전 10시)", duration: "1시간",     price: "250,000원", tags: ["오전", "프라이빗(단독)"] },
-    { company: "lunarossa", type: "private", name: "1시간 코스",           duration: "1시간",     price: "260,000원", tags: ["프라이빗(단독)"] },
-    { company: "lunarossa", type: "private", name: "1시간 30분 코스",      duration: "1시간 30분", price: "320,000원", tags: ["프라이빗(단독)"] },
-    { company: "lunarossa", type: "private", name: "일몰 코스",            duration: "1시간 30분", price: "380,000원", tags: ["노을 시간대", "노을 감상", "프라이빗(단독)"] },
+    { company: "lunarossa", type: "private", extra: { base: 8, per: 20000 }, note: "8명까지 기본 요금, 9~11명은 1인당 20,000원 추가예요.", name: "얼리버드 (오전 10시)", duration: "1시간",     price: "250,000원", tags: ["오전", "프라이빗(단독)"] },
+    { company: "lunarossa", type: "private", extra: { base: 8, per: 20000 }, note: "8명까지 기본 요금, 9~11명은 1인당 20,000원 추가예요.", name: "1시간 코스",           duration: "1시간",     price: "260,000원", tags: ["프라이빗(단독)"] },
+    { company: "lunarossa", type: "private", extra: { base: 8, per: 20000 }, note: "8명까지 기본 요금, 9~11명은 1인당 20,000원 추가예요.", name: "1시간 30분 코스",      duration: "1시간 30분", price: "320,000원", tags: ["프라이빗(단독)"] },
+    { company: "lunarossa", type: "private", extra: { base: 8, per: 20000 }, note: "8명까지 기본 요금, 9~11명은 1인당 20,000원 추가예요.", name: "일몰 코스",            duration: "1시간 30분", price: "380,000원", tags: ["노을 시간대", "노을 감상", "프라이빗(단독)"] },
 
     // 요트갤러리 강릉
     { company: "yachtgallery", type: "public",  name: "얼리버드 세일링 (매일 10시 출항)", duration: "1시간", price: "1인 30,000원",
       note: "강릉 바다의 아침 공기를 즐기는 코스예요. 8명 이하로 타요.", tags: ["오전", "퍼블릭(합승)"] },
     { company: "yachtgallery", type: "public",  name: "해피 세일링", duration: "1시간", price: "1인 40,000원",
       note: "가볍게 즐기는 상쾌한 세일링이에요. 8명 이하로 타요.", tags: ["퍼블릭(합승)"] },
-    { company: "yachtgallery", type: "public",  name: "노을 와인 세일링", duration: "1시간 30분", price: "1인 50,000원",
-      note: "요트 살롱에서 와인과 함께 안목해변 노을을 즐겨요. 업체 추천 코스예요. 8명 이하로 타요.", tags: ["노을 시간대", "노을 감상", "퍼블릭(합승)"] },
+    { company: "yachtgallery", type: "public",  name: "노을 와인 세일링", duration: "1시간 30분", price: "1인 50,000원", depart: "17:00",
+      note: "매일 17:00 출항. 요트 살롱에서 와인과 함께 안목해변 노을을 즐겨요. 업체 추천 코스예요. 8명 이하로 타요.", tags: ["노을 시간대", "노을 감상", "퍼블릭(합승)"] },
     { company: "yachtgallery", type: "private", name: "1시간 전세 세일링", duration: "1시간", price: "300,000원",
       note: "우리 일행만 타는 코스예요. 최대 11명, 반려동물도 함께 탈 수 있어요.", tags: ["프라이빗(단독)", "반려동물 동반"] },
-    { company: "yachtgallery", type: "private", name: "노을 전세 세일링", duration: "1시간 30분", price: "400,000원",
-      note: "노을과 안목 카페 거리 불빛을 보는 전세 코스예요. 최대 11명, 반려동물도 함께 탈 수 있어요.", tags: ["노을 시간대", "노을 감상", "프라이빗(단독)", "반려동물 동반"] },
+    { company: "yachtgallery", type: "private", name: "노을 전세 세일링", duration: "1시간 30분", price: "400,000원", depart: "17:00",
+      note: "매일 17:00 출항. 노을과 안목 카페 거리 불빛을 보는 전세 코스예요. 최대 11명, 반려동물도 함께 탈 수 있어요.", tags: ["노을 시간대", "노을 감상", "프라이빗(단독)", "반려동물 동반"] },
 
     // 강릉마리나호
     { company: "marinaho", type: "public",  name: "강릉 세일링",       duration: "1시간",     price: "1인 40,000원", tags: ["퍼블릭(합승)"] },
@@ -1207,7 +1214,7 @@ window.SITE_DATA = {
   facilities: [
     { label: "화장실", short: "마리나 안 없음", pic: "toilet", sign: "no", head: "화장실은 안목 여행자센터에서", name: "화장실",
       text: "마리나 안에는 화장실이 없어요. 가까운 강릉 안목 여행자센터 화장실을 이용해 주세요.",
-      place: "강원 강릉시 창해로14번길 51-4", hours: "09:00~18:00", fee: "무료" },
+      place: "강원 강릉시 창해로14번길 51-6", hours: "09:00~18:00 (운영시간은 확인 중)", fee: "무료" },
     { label: "주차장", short: "무료 · 24시간", pic: "park", name: "주차장",
       text: "강릉항 공영주차장을 이용할 수 있어요.",
       place: "강원 강릉시 창해로14번길 51-4", hours: "24시간", fee: "무료" },
@@ -1254,23 +1261,23 @@ window.SITE_DATA = {
       options: [
         { type: "bus", no: "223-1", time: "약 33분", freq: "평일 하루 30회" },
         { type: "bus", no: "314-1", time: "약 27분", freq: "평일 하루 8회" },
-        { type: "bus", no: "225-1", time: "약 27분", freq: "평일 하루 4회" },
+        { type: "bus", no: "225-1", time: "약 27분", freq: "평일 하루 4회 (홀수일·짝수일 번갈아 운행)" },
         { type: "taxi", time: "약 12분", fare: "약 7,400원" },
         { type: "walk", time: "약 1시간 22분", dist: "약 5.5km" }
       ] },
     { from: "강릉 시외·고속버스터미널", stop: "안목커피거리", busFare: "1,530원",
       options: [
         { type: "bus", no: "314-1", time: "약 41분", freq: "평일 하루 8회" },
-        { type: "bus", no: "302-1", time: "약 36분", freq: "평일 하루 7회" },
-        { type: "bus", no: "225-1", time: "약 41분", freq: "평일 하루 4회" },
+        { type: "bus", no: "302-1", time: "약 36분", freq: "평일 하루 5회" },
+        { type: "bus", no: "225-1", time: "약 41분", freq: "평일 하루 4회 (홀수일·짝수일 번갈아 운행)" },
         { type: "bus", no: "212-1", time: "약 36분", freq: "평일 하루 3회" },
         { type: "taxi", time: "약 16분", fare: "약 10,700원" },
         { type: "walk", time: "약 1시간 54분", dist: "약 7.6km" }
       ] },
     { from: "강릉 월화거리", board: "신영극장 정류장", stop: "안목커피거리", busFare: "1,530원",
       options: [
-        { type: "bus", no: "300-1", time: "약 33분", freq: "평일 하루 43회" },
-        { type: "bus", no: "504-1", time: "약 33분", freq: "평일 하루 33회" },
+        { type: "bus", no: "300-1", time: "약 33분", freq: "평일 하루 40회" },
+        { type: "bus", no: "504-1", time: "약 33분", freq: "평일 하루 34회" },
         { type: "bus", no: "200",   time: "약 40분", freq: "평일 하루 13회" },
         { type: "bus", no: "104-1", time: "약 40분", freq: "평일 하루 3회" },
         { type: "taxi", time: "약 17분", fare: "약 10,400원" },
@@ -1356,8 +1363,8 @@ window.SITE_DATA = {
       { name: "피앤비코", menu: "피자·맥주", addr: "강원 강릉시 창해로14번길 22-1, 3층", walk: 7,
         hours: [ { d: "0123456", o: "11:30", c: "16:00" }, { d: "0123456", o: "17:00", c: "21:00", lo: "20:00" } ], off: [],
         hoursText: "11:30~21:00 (16:00~17:00 쉬는 시간)", parking: "안목해변 공영주차장", link: "https://naver.me/G9rgw23G" },
-      { name: "해송", addr: "강원 강릉시 창해로14번길 16, 2층", walk: 8,
-        hours: [ { d: "0123456", o: "10:00", c: "22:00", lo: "21:00" } ], off: [], hoursText: "매일 10:00~22:00",
+      { name: "해송", menu: "회", addr: "강원 강릉시 창해로14번길 16, 1층", walk: 8,
+        hours: [ { d: "0123456", o: "11:00", c: "22:00", lo: "21:00" } ], off: [], hoursText: "매일 11:00~22:00 (횟집, 가게 이름이 바뀌었을 수 있어요)",
         parking: "안목해변 공영주차장", link: "https://naver.me/IxKQlAmp" },
       { name: "버거웍스", menu: "버거", addr: "강원 강릉시 창해로14번길 12", walk: 8,
         hours: [ { d: "0", o: "10:00", c: "22:00" }, { d: "1234", o: "10:00", c: "23:00" }, { d: "56", o: "10:00", c: "25:00" } ], off: [],
@@ -1377,6 +1384,8 @@ window.SITE_DATA = {
         hoursText: "언제나, 밤에는 조명", text: "남항진과 안목을 잇는 걷는 다리예요. 밤에 조명이 켜져요." }
     ],
     // 주변 관광지: 운영시간·요금은 인터넷 공개 자료 기준 (2026-11 확인). 걸어서 몇 분은 팀 확인 후 walk에 숫자로
+    // 코스에 넣을 때: hours(요일별 운영 시간) · stay(머무는 분) · moveBuffer(이동 여유 분, 어림값이라 화면에 '지도에서 확인' 문구가 같이 나와요)
+    //   tags: indoor(실내) · kids(아이와) · active(몸 쓰는 체험) · photo(사진) / closed: 쉬는 날("01-01", "2027-02-07" 처럼)
     sights: [
       { name: "강릉 커피거리", walkText: "마리나 바로 앞", map: true, photo: "photos/coffee-heart.jpg", photoTitle: "커피콩 모양 하트 조형물",
         photos: [ { src: "photos/coffee-street-2.jpg", full: "photos/full/coffee-street-2.jpg", title: "커피거리 조형물" },
@@ -1386,12 +1395,16 @@ window.SITE_DATA = {
       { name: "남항진 해변", walkText: "솔바람다리 건너편", map: true,
         hoursText: "언제나", text: "솔바람다리를 건너면 닿는 조용한 해변이에요. 다리 야경과 함께 걷기 좋아요." },
       { name: "아라나비", addr: "강릉시 공항길127번길 35-7", walkText: "남항진 쪽", map: true,
+        hours: [ { d: "023456", o: "10:00", c: "17:00" }, { d: "1", o: "12:00", c: "16:30" } ], stay: 60, moveBuffer: 20, tags: ["active", "photo", "kids"],
         hoursText: "화~일 10:00~17:00, 월 12:00~16:30", fee: "짚라인 1인 20,000원",
         text: "높은 타워에서 바다 위를 가로질러 내려오는 짚라인(약 600m)과 바다하늘자전거를 탈 수 있어요. 날씨에 따라 편도만 운영하기도 해요." },
       { name: "환희컵박물관", photo: "photos/cup-museum.jpg", photoTitle: "환희컵박물관·장길환미술관 건물", addr: "강릉시 해안로 10 (견소동)", walkText: "안목 근처", map: true,
-        hoursText: "09:30~18:00 (겨울 17:00까지), 휴관일은 방문 전 확인", fee: "어른 10,000원",
+        hours: [ { d: "023456", o: "09:30", c: "18:00" } ], winter: { months: [11, 12, 1, 2], hours: [ { d: "023456", o: "09:30", c: "17:00" } ] },
+        closed: ["01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-09-14", "2027-09-15", "2027-09-16"], stay: 60, moveBuffer: 15, tags: ["indoor", "kids", "photo"],
+        hoursText: "09:30~18:00 (겨울 17:00까지), 월요일·1월 1일·설·추석 휴관", fee: "어른 10,000원",
         text: "세계 여러 나라의 컵을 모아 둔 박물관이에요. 컵 만들기 같은 체험도 있어 아이와 가기 좋아요." },
       { name: "장길환미술관", photo: "photos/cup-museum.jpg", photoTitle: "환희컵박물관·장길환미술관 건물", addr: "강릉시 해안로 10", walkText: "안목 근처", map: true,
+        hours: [ { d: "023456", o: "09:00", c: "18:00" } ], stay: 60, moveBuffer: 15, tags: ["indoor", "kids"],
         hoursText: "09:00~18:00, 월요일 휴관 (방문 전 확인)", fee: "어른 10,000원",
         text: "가족이 함께 보기 좋은 전시와 체험을 하는 사립 미술관이에요. 환희컵박물관과 주소가 같아요." }
     ]
@@ -2470,6 +2483,7 @@ function yachtCap(e) {
 }
 // 코스 이름에 정해진 출항 시각 ("오전 10시 코스", "매일 10시 출항")
 function yachtFixedTime(e) {
+  if (e && e.depart) return hm(e.depart);                 // 자료에 출항 시각이 적힌 코스 (예: 요트갤러리 노을 코스 매일 17:00)
   const m = String(e && e.name || "").match(/(오전|오후)?\s*(\d{1,2})\s*시(?!간)/);
   if (!m) return null;
   let h = Number(m[2]); if (m[1] === "오후" && h < 12) h += 12;
@@ -2520,8 +2534,24 @@ function busLine(from) {
   const bus = tr && (tr.options || []).filter(x => x.type === "bus").sort((a, b) => (parseInt(String(b.freq).replace(/\D/g, "")) || 0) - (parseInt(String(a.freq).replace(/\D/g, "")) || 0))[0];
   return bus ? `${tr.from.replace(/^강릉\s+/, "")}에서 ${bus.no}번 버스 ${bus.time}, 안목커피거리 정류장에서 내려요` : "버스는 안목커피거리 정류장에서 내려요";
 }
+// 강릉역·터미널·공항에서 안목까지 걸리는 시간 (자료의 버스·택시 시간으로)
+function travelFrom(from, car) {
+  if (from === "here" || !from) return { min: 0, text: "" };
+  if (from === "airport") return { min: 60, text: "공항에서 오는 시간은 자료가 없어 1시간 여유를 두었어요" };
+  const key = { station: "강릉역", terminal: "터미널" }[from];
+  const tr = key && (D.transport || []).find(x => x.from.includes(key));
+  const mins = t => { const h = String(t || "").match(/(\d+)\s*시간/), m = String(t || "").match(/(\d+)\s*분/); return (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0); };
+  if (!tr) return { min: 40, text: "" };
+  if (car) { const tx = (tr.options || []).find(x => x.type === "taxi"); return { min: tx ? mins(tx.time) + 10 : 25, text: tx ? `차·택시로 ${tx.time}` : "" }; }
+  return { min: Math.min(...(tr.options || []).filter(x => x.type === "bus").map(x => mins(x.time))) + 15, text: busLine(from) + " (기다리는 시간 15분 포함)" };
+}
+
 // 합승(1인 요금) 총액
 function totalPrice(e, people) {
+  if (e.extra && people > e.extra.base) {
+    const b = Number((String(e.price || "").match(/([\d,]+)\s*원/) || [, "0"])[1].replace(/,/g, ""));
+    return `${people}명 ${(b + (people - e.extra.base) * e.extra.per).toLocaleString("ko-KR")}원 (${e.extra.base + 1}명부터 1인당 ${e.extra.per.toLocaleString("ko-KR")}원 추가)`;
+  }
   const m = String(e.price || "").match(/^1인\s*([\d,]+)원/);
   if (!m || !people || people < 2) return "";
   return `${people}명 ${(Number(m[1].replace(/,/g, "")) * people).toLocaleString("ko-KR")}원`;
@@ -2541,6 +2571,18 @@ function budgetNote(e, o) {
 
 // 일정 만들기
 function makePlan(o) {
+  // 도착 시각부터 짜기: "11시에 강릉역 도착" → 안목까지 이동 시간을 더해 탈 수 있는 첫 출항으로
+  let arriveInfo = null;
+  if (o.arriveAt != null && !o.booked) {
+    const tr = travelFrom(o.arriveFrom, o.car), ready = Math.ceil((o.arriveAt + tr.min) / 10) * 10;
+    arriveInfo = { at: o.arriveAt, ready, tr };
+    if (o.time == null) {
+      let dep0 = Math.max(10 * 60, Math.ceil((ready + 30) / 60) * 60);
+      const sd = sunsetDepart(addDays(new Date(), o.day || 0));
+      if (o.rawSlot === "sunset" || dep0 > sd - 60) dep0 = Math.max(dep0, sd);
+      o.time = dep0; o.slot = dep0 >= sd ? "sunset" : dep0 < 12 * 60 ? "am" : "pm";
+    }
+  }
   // 오늘 이미 지난(30분 안 남은) 출항 시각이면 내일 같은 시각으로 바꿔 짜요
   let moved = "";
   if (!o.booked && !o.day) {
@@ -2550,6 +2592,7 @@ function makePlan(o) {
   }
   if (o.day === 1 && o.movedFrom) moved = o.movedFrom;
   const date = addDays(new Date(), o.day);
+  o.month = date.getMonth() + 1;                          // 운영하는 달만 (수영 코스 7~8월)
   const w = planWeather(o.day);
   const sunset = hm(D.live.sunset);
   const P = D.places || { cafe: [], food: [], walk: [] };
@@ -2586,13 +2629,20 @@ function makePlan(o) {
     steps.push({ kind: "arrive", time: t, title: "안목 도착", sub: o.car ? "강릉항 공영주차장 (24시간 무료)" : "버스는 안목커피거리 정류장에서 내려요" });
   } else {
     const dur = durMin(pick && pick.duration);
+    if (o.preMeal && arriveInfo && dep - 60 - 100 < arriveInfo.ready) { why.push("도착 시각 때문에 타기 전 식사는 넣지 못했어요. 내린 뒤에 식사를 넣었어요."); o = Object.assign({}, o, { preMeal: false, meal: true }); }
     if (o.preMeal) {   // 타기 전에 식사: 표(course-cases.js)에서 바로 찾고, 없으면 그 자리에서 계산
       const bctx = { o, wd: date.getDay(), dep, P, w, swaps };
       const r = YF.planBeforeFast(bctx) || YF.planBefore(bctx);
       if (r) { used.add(r.x.p.name); steps.push(r.step); steps.push(r.move); }
       else why.push("타기 전 식사는 그 시간에 문 연 식당이 없어 넣지 못했어요.");
     }
-    steps.push({ kind: "arrive", time: dep - 60, title: "강릉항 요트마리나 도착",
+    if (arriveInfo) {
+      const ST = { station: "강릉역", terminal: "터미널", airport: "공항", here: "안목" };
+      steps.push({ kind: "arrive", time: arriveInfo.at, title: `${ST[o.arriveFrom] || ""} 도착`, sub: arriveInfo.tr.text || "" });
+      if (arriveInfo.ready > dep - 30) why.push(`${fmt(arriveInfo.at)}에 도착하면 안목까지 이동해 ${fmt(dep)} 출항이 빠듯해요. 업체에 미리 알려 주세요.`);
+      else why.push(`${fmt(arriveInfo.at)} ${ST[o.arriveFrom] || ""} 도착에 맞춰, 이동 시간을 더해 탈 수 있는 첫 출항(${fmt(dep)})으로 짰어요.`);
+    }
+    steps.push({ kind: "arrive", time: arriveInfo ? Math.max(dep - 60, arriveInfo.ready) : dep - 60, title: "강릉항 요트마리나 도착",
       sub: [o.car ? "강릉항 공영주차장 (24시간 무료)" : busLine(o.from), "화장실은 안목 여행자센터에서 미리",
             o.sick ? "먹는 멀미약은 지금 (탑승 1시간 전)" : ""].filter(Boolean).join(" · ") });
     steps.push({ kind: "yacht", time: dep, end: dep + dur, title: pick ? pick.name : "요트 투어", exp: pick, comp, booked: !!o.booked,
@@ -2606,8 +2656,9 @@ function makePlan(o) {
   const wx = { cold, rain: !!w.rain, storm };
   // "내린 뒤 2시간만" → 그 안에 끝나게 (끝나는 시각으로 바꿔서 엔진에 넘겨요)
   const oA = (o.afterBudget && o.endBy == null) ? Object.assign({}, o, { endBy: t + o.afterBudget + 20 }) : o;
-  const actx = { o: oA, wd: date.getDay(), t, w: wx, P, used, at: 0, swaps };
-  const after = (!storm && YF.planAfterFast(actx)) || YF.planAfter(Object.assign(actx, { used }));
+  for (const n of (o.exclude || [])) used.add(n);          // 빼 달라고 한 가게
+  const actx = { o: oA, wd: date.getDay(), t, w: wx, P, used, at: 0, swaps, date };
+  const after = (!storm && YF.planAfterFast(actx)) || (YF.planAfterPlus && YF.planAfterPlus(actx)) || YF.planAfter(Object.assign(actx, { used }));
   steps.push(...after.steps);
   t = after.t; let at = after.at;
   why.push(...after.notes);
@@ -2632,7 +2683,15 @@ function makePlan(o) {
   if (o.kid) why.push("아이는 보호자가 가까이에서 지켜봐 주세요. 계류장 물가는 위험해요.");
   if (o.people && pick && pick.type !== "private" && o.people >= 9 && !(yachtCap(pick) && o.people > yachtCap(pick))) why.push(`${o.people}명이면 합승 코스 정원을 넘을 수 있어요. 전세 코스를 업체에 문의해 주세요.`);
   const cap = yachtCap(pick);
-  if (o.people && cap && o.people > cap && !storm) notices.push(`${o.people}명은 이 요트 정원(최대 ${cap}명)을 넘어요. 두 척으로 나눠 타거나, 업체에 단체 탑승을 꼭 문의해 주세요.`);
+  if (o.people && !cap && o.people > 12 && !storm && pick) notices.push(`${pick.name}는 최대 인원 정보가 없어요. ${o.people}명 단체는 업체에 꼭 확인해 주세요.`);
+  if (o.mixed) why.push("아이와 어르신이 함께라 짧은 코스와 가까운 실내 위주로, 두 분 모두 편한 곳을 골랐어요.");
+  if (o.sickSome) why.push("일행 중 멀미가 걱정되는 분이 있어 짧은 코스를 먼저 골랐어요. 그분은 탑승 1시간 전에 멀미약을 드세요.");
+  if (o.exclude && o.exclude.length) why.push(`말씀대로 ${o.exclude.join(", ")}은(는) 뺐어요.`);
+  if (o.noMenu && o.noMenu.length) why.push(`${o.noMenu.join(", ")} 가게는 빼고 골랐어요.`);
+  if (o.holiday) why.push(`${o.holiday === "설" ? "설" : "추석"} 연휴에는 가게·업체가 쉬거나 시간이 바뀔 수 있어요. 미리 확인해 주세요.`);
+  if (pick && pick.months && !pick.months.includes(o.month)) why.push(`${pick.name}는 ${pick.months.join("·")}월에만 운영해요.`);
+  if (o.swim && pick && !/수영/.test(pick.name) && !(o.month === 7 || o.month === 8)) why.push("요트 수영 코스는 7~8월에만(오후 2시~4시) 운영해서 다른 코스를 골랐어요.");
+  if (cap && o.people && o.people > cap && !storm) notices.push(`${o.people}명은 이 요트 정원(최대 ${cap}명)을 넘어요. 두 척으로 나눠 타거나, 업체에 단체 탑승을 꼭 문의해 주세요.`);
   if (storm && o.booked) notices.push("특보가 있는 날이에요. 예약한 요트가 뜨는지 업체에 꼭 확인해 주세요. 운항이 취소되면 업체가 연락하고 환불해 줘요.");
   why.push(`식당과 카페는 1시간 30분씩 잡았어요. 그 시각에 문 여는 곳 중 상황에 맞는 특징(웹 후기 조사)과 거리를 함께 보고 골랐어요.`);
   why.push("장소 사이 걷는 시간은 마리나에서의 거리로 어림했어요.");
@@ -2640,7 +2699,7 @@ function makePlan(o) {
   return { o, date, steps, why, storm, ranked, pick, moved, notices };
 }
 
-const STEP_LABEL = { arrive: "도착", yacht: "요트", sun: "해 지는 시각", cafe: "카페", food: "식당", walk: "산책" };
+const STEP_LABEL = { arrive: "도착", yacht: "요트", sun: "해 지는 시각", cafe: "카페", food: "식당", walk: "산책", spot: "관광지" };
 function planStep(s) {
   if (s.kind === "move") return `<li class="pl-move"><span>${icon("walk", 14)} ${esc(s.text)}</span></li>`;
   const swap = (s.kind === "yacht" && !s.booked && window.__plan && (window.__plan.rankedLen || 0) > 1) ? `<button type="button" class="pl-swap" data-swap="yacht">다른 요트</button>`
@@ -2654,7 +2713,8 @@ function planStep(s) {
         <small>${STEP_LABEL[s.kind]}${s.place && s.place.menu ? ` · ${esc(s.place.menu)}` : ""}${s.end ? ` · ${when}${stay}` : ""}</small>
         <h3>${esc(s.title)}</h3>
         ${s.sub ? `<p>${esc(s.sub)}</p>` : ""}
-        ${(s.place && s.place.link) || s.kind === "yacht" || swap ? `<div class="pl-row">${s.place && s.place.link ? mapLinks(s.place) : s.kind === "yacht" ? `<a class="pl-more" href="#/yacht" data-company="${esc(s.comp ? s.comp.id : "")}">${s.booked ? "업체 안내 보기" : "코스·예약 보기"}</a>` : "<span></span>"}${swap}</div>` : ""}
+        ${s.kind === "spot" && s.place ? `<p class="pl-note-s">${esc(s.place.hoursText || "")}</p><div class="pl-row">${mapLinks(s.place)}<span></span></div>` : ""}
+        ${s.kind !== "spot" && ((s.place && s.place.link) || s.kind === "yacht" || swap) ? `<div class="pl-row">${s.place && s.place.link ? mapLinks(s.place) : s.kind === "yacht" ? `<a class="pl-more" href="#/yacht" data-company="${esc(s.comp ? s.comp.id : "")}">${s.booked ? "업체 안내 보기" : "코스·예약 보기"}</a>` : "<span></span>"}${swap}</div>` : ""}
       </div>
     </li>`;
 }
@@ -2672,6 +2732,7 @@ function askBox(q = "") {
         <button type="submit" class="ask-go">코스 짜기</button>
       </div>
       <div class="ask-ex">${PLAN_EXAMPLES.slice(0, 3).map(x => `<button type="button" data-plan-ex="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+      ${(D.site || {}).collectUrl ? `<p class="ask-privacy">입력한 문장은 더 나은 추천을 위해 이름 없이 저장돼요. 전화번호·메일은 지우고 저장해요.</p>` : ""}
     </form>
     <details class="booked">
       <summary>요트를 이미 예약했어요</summary>
@@ -2721,7 +2782,7 @@ function faqAnswer(k, o) {
     duration: () => `코스마다 1시간, 1시간 30분, 2시간이 많고, 전세는 5시간 코스도 있어요. 일몰 코스는 1시간 30분이에요.`,
     courses: () => (D.companies || []).map(c => `${c.name} ${exps.filter(e => e.company === c.id).length}개`).join(" · ") + ` 코스가 있어요. 위 일정의 '다른 요트'나 '요트·체험' 화면에서 비교해 보세요.`,
     wine: () => { const ws = exps.filter(e => /와인/.test(e.name)); return ws.length ? `와인 코스: ${list(ws)}` : "와인 코스는 업체에 문의해 주세요."; },
-    swim: () => { const ws = exps.filter(e => /수영/.test(e.name)); return ws.length ? `요트 수영 코스: ${list(ws)}. 수영 가능 시기는 업체에 확인해 주세요.` : "요트 수영은 업체에 문의해 주세요."; },
+    swim: () => { const ws = exps.filter(e => /수영/.test(e.name)); return ws.length ? `요트 수영 코스: ${list(ws)}. 7~8월에만, 오후 2시~4시에 운영해요.` : "요트 수영은 업체에 문의해 주세요."; },
     bus: () => busLine(o.from || "station") + ". 다른 출발지는 '가는 방법' 화면에서 볼 수 있어요." + ((D.transport || [])[0] ? ` 택시는 강릉역에서 ${((D.transport[0].options || []).find(x => x.type === "taxi") || {}).time || ""} 걸려요.` : ""),
     cafes: () => `안목 카페 ${(D.places.cafe || []).length}곳 중에서 그날 상황에 맞춰 골라요. 후기가 많은 곳: ` + Object.entries(COURSE_DICT.places).filter(([n, p]) => p.review === "많음" && (D.places.cafe || []).some(c => c.name === n)).map(([n, p]) => `${n}(${p.note.split(".")[0]})`).join(" · "),
     foods: () => `안목 식당 ${(D.places.food || []).length}곳: ` + (D.places.food || []).map(f => `${f.name}${(COURSE_DICT.places[f.name] || {}).menu2 ? `(${COURSE_DICT.places[f.name].menu2.join("·")})` : ""}`).join(" · "),
@@ -2785,7 +2846,7 @@ function recPlaceBlock(kind, o, n) {
   return { html: `<h3 class="rec-h">추천 ${label} ${r.items.length}곳</h3>${warn}<ol class="rec-list">${r.items.map((x, i) => recPlaceCard(x, i, kind, o, r.min)).join("")}</ol>`, r };
 }
 function recYachtBlock(o, n) {
-  const r = YF.recommendYachts({ o: Object.assign({}, o, { slot: o.rawSlot || null }), D, n, hooks: YACHT_HOOKS });
+  const r = YF.recommendYachts({ o: Object.assign({}, o, { slot: o.rawSlot || null, month: recWhen(o).date.getMonth() + 1 }), D, n, hooks: YACHT_HOOKS });
   const bn = o.budget && r.items[0] ? budgetNote(r.items[0], o) : "";
   return `<h3 class="rec-h">추천 요트 ${r.items.length}개</h3>${bn ? `<p class="pl-moved" role="status">${esc(bn)}</p>` : ""}${o.pet ? `<p class="pl-moved" role="status">반려동물과 함께 탈 수 있는 코스만 골랐어요.</p>` : ""}<ol class="rec-list">${r.items.map((e, i) => {
     const c = (D.companies || []).find(x => x.id === e.company);
@@ -2800,8 +2861,26 @@ function recYachtBlock(o, n) {
 }
 function recItemsForShare(o) {
   if (o.mode === "yacht") return YF.recommendYachts({ o: Object.assign({}, o, { slot: o.rawSlot || null }), D, n: 5, hooks: YACHT_HOOKS }).items.map(e => { const c = (D.companies || []).find(x => x.id === e.company); return `${e.name}${c ? ` (${c.name})` : ""}`; });
+  if (o.mode === "spot") return ((D.places || {}).sights || []).map(p => p.name);
   const ks = o.mode === "places" ? ["cafe", "food"] : [o.mode];
   return ks.flatMap(k => recPlaces(k, o, o.mode === "places" ? 4 : 5).items.map(x => x.p.name));
+}
+// 관광지만 추천 (그 시각에 여는 곳 먼저, 상황에 맞는 순서)
+function recSpotBlock(o) {
+  const { date, wd, min } = recWhen(o);
+  const w0 = planWeather(o.day || 0), w = { cold: (w0.temp < 12) || (w0.wind >= 8), rain: !!w0.rain };
+  const all = ((D.places || {}).sights || []).filter(p => !(o.exclude || []).includes(p.name));
+  const xs = all.map(p => ({ p, open: p.hours ? YF.spotOpen(p, wd, min, date) : true, always: !p.hours,
+    sc: (o.spots || []).includes(p.name) ? 100 : (p.hours ? 0 : -1) + (p.tags || []).filter(t => (t === "indoor" && (w.cold || w.rain)) || (t === "kids" && (o.kid || o.party === "family")) || (t === "active" && (o.party === "couple" || o.party === "friends"))).length * 3
+        - ((p.tags || []).includes("active") && ((o.body || {}).pregnant || (o.body || {}).walkHard || (o.body || {}).wheel || o.senior) ? 5 : 0) }))
+    .sort((a, b) => (b.open - a.open) || b.sc - a.sc);
+  return `<h3 class="rec-h">추천 관광지 ${xs.length}곳</h3><ol class="rec-list">${xs.map((x, i) => `<li class="rec-card${x.open ? "" : " off"}">
+      <div class="rec-top"><span class="rec-n">${i + 1}</span><h3>${esc(x.p.name)}</h3><span class="walk">${esc(x.p.walkText || "")}</span></div>
+      ${(x.p.tags || []).length ? `<div class="rec-tags">${x.p.tags.map(t => ({ indoor: "실내", kids: "아이와", active: "체험", photo: "사진" })[t]).filter(Boolean).map(t => `<span>${t}</span>`).join("")}</div>` : ""}
+      ${x.p.text ? `<p class="rec-note">${esc(x.p.text)}</p>` : ""}
+      <p class="rec-meta">${x.always ? "" : `<b class="${x.open ? "open" : "closed"}">${fmt(min)}에 ${x.open ? "열어요" : "닫혀 있어요"}</b> `}${esc(x.p.hoursText || "")}${x.p.fee ? ` · ${esc(x.p.fee)}` : ""}</p>
+      ${mapLinks(x.p)}
+    </li>`).join("")}</ol>`;
 }
 function recHTML(o) {
   const seg = (name, list, cur) => list.map(x => `<button type="button" class="pl-opt ${cur === x.key ? "on" : ""}" data-pl="${name}" data-val="${x.key}" aria-pressed="${cur === x.key}">${x.label}</button>`).join("");
@@ -2812,9 +2891,10 @@ function recHTML(o) {
   const storm = yacht && (/풍랑/.test(w0.alert) || (w0.st && w0.st.key === "stop"));
   let body = "";
   if (yacht) body = recYachtBlock(o, 5);
+  else if (o.mode === "spot") body = recSpotBlock(o);
   else if (o.mode === "places") body = recPlaceBlock("cafe", o, 4).html + recPlaceBlock("food", o, 4).html;
   else body = recPlaceBlock(o.mode, o, 5).html;
-  const title = { cafe: "카페", food: "식당", yacht: "요트", places: "카페·식당" }[o.mode];
+  const title = { cafe: "카페", food: "식당", yacht: "요트", places: "카페·식당", spot: "관광지" }[o.mode];
   return `
     <div class="planner" id="planner">
       <div class="pl-read"><b>읽은 조건</b>${o.found.map(f => `<span>${esc(f)}</span>`).join("")}</div>
@@ -2827,7 +2907,7 @@ function recHTML(o) {
       ${shifted && !yacht ? `<p class="pl-moved" role="status">지금은 문 연 곳이 거의 없어서 ${shifted} 기준으로 보여 드려요.</p>` : ""}
       <p class="pl-date">${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAY[date.getDay()]})${yacht ? "" : ` ${fmt(min)} 기준 · 그 시각에 연 곳 먼저`}</p>
       ${body}
-      <div class="pl-actions"><button type="button" class="pl-share" data-share>일행에게 공유</button>${yacht ? "" : `<button type="button" class="pl-full" data-reroll>다른 ${title} 더 보기</button>`}</div>
+      <div class="pl-actions"><button type="button" class="pl-share" data-share>일행에게 공유</button>${yacht || o.mode === "spot" ? "" : `<button type="button" class="pl-full" data-reroll>다른 ${title} 더 보기</button>`}</div>
       <p class="pl-more-link"><button type="button" class="pl-full" data-course>이 조건으로 하루 코스 짜기</button></p>
       <p class="pl-note">영업시간과 요금은 자료 기준이에요. 방문·예약 전에 가게와 업체에 확인해 주세요.</p>
     </div>`;
@@ -2903,11 +2983,23 @@ function seedFromParams(params, o) {
 function recentCafes() { try { return JSON.parse(localStorage.getItem("yf_recent_cafes") || "[]"); } catch (e) { return []; } }
 function rememberCafes(o) {
   try {
-    if (o.mode === "yacht" || o.mode === "food") return;
+    if (o.mode === "yacht" || o.mode === "food" || o.mode === "spot") return;
     const names = o.mode ? recPlaces("cafe", o, 3).items.map(x => x.p.name) : makePlan(o).steps.filter(x => x.kind === "cafe").map(x => x.title);
     const list = [...names, ...recentCafes().filter(n => !names.includes(n))].slice(0, 6);
     localStorage.setItem("yf_recent_cafes", JSON.stringify(list));
   } catch (e) { /* 저장 못 해도 괜찮아요 */ }
+}
+// 코스 짜기 문장 모으기 (site.collectUrl 이 있을 때만). 이름·기기 정보는 안 보내고, 전화번호·메일은 지워서 보내요.
+const __logged = new Set();
+function logQuery(q, o) {
+  const url = safeUrl((D.site || {}).collectUrl || "");
+  if (!url || !q || __logged.has(q) || !navigator.sendBeacon) return;
+  __logged.add(q);
+  const clean = String(q).replace(/\d{2,4}[-.\s]?\d{3,4}[-.\s]?\d{4}/g, "[번호]").replace(/\S+@\S+/g, "[메일]").slice(0, 200);
+  const body = JSON.stringify({ q: clean, mode: o.mode || "course", found: (o.found || []).join(" · ").slice(0, 300),
+    fixed: (o.fixes || []).map(f => `${f.from}→${f.to}`).join(", ").slice(0, 200), read: (o.found || []).length ? "읽음" : "못 읽음",
+    v: (document.querySelector('meta[name="site-version"]') || {}).content || "" });
+  try { navigator.sendBeacon(url, new Blob([body], { type: "text/plain" })); } catch (e) { /* 보내기 실패는 무시 */ }
 }
 function planFromParams(params) {
   let o;
@@ -2921,6 +3013,7 @@ function planFromParams(params) {
     const raw = parseQuery(q), rawSlot = raw.slot || null, rawDay = raw.day;
     o = Object.assign(fillDefaults(raw), { yacht: 0, swaps: {}, rawSlot });
     if (o.mode && rawDay == null) o.day = 0;   // 추천은 따로 말 없으면 오늘 기준
+    logQuery(q, raw);
   }
   o.recent = [];
   o.seed = seedFromParams(params, o);
@@ -3229,12 +3322,12 @@ function pageHome() {
 
 // 안목 코스 페이지 (문장 입력 → 결과)
 // 코스 짜기 자료(약 470KB)는 첫 화면을 그린 뒤에 받아요. 코스 화면에서 아직이면 받은 뒤 다시 그려요.
-const COURSE_FILES = ["course-dict.js?v=28", "course-engine.js?v=28", "course-cases.js?v=28"];
+const COURSE_FILES = ["course-dict.js?v=29", "course-engine.js?v=29", "course-cases.js?v=29"];
 // 추천만 보여 주기 표(약 175KB)는 추천을 물어볼 때만 받아요. 없어도 같은 결과를 바로 계산해요.
 function loadRecs() {
   if (window.COURSE_RECS || window.__recsLoading) return;
   window.__recsLoading = true;
-  const s = document.createElement("script"); s.src = "course-recs.js?v=28"; s.onerror = () => { window.__recsLoading = false; };
+  const s = document.createElement("script"); s.src = "course-recs.js?v=29"; s.onerror = () => { window.__recsLoading = false; };
   document.head.appendChild(s);
 }
 function loadCourse() {

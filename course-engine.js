@@ -129,7 +129,7 @@
   }
   // 낱말 모음 (세 글자 이상): 한 글자쯤 틀린 낱말을 이 중 하나로 맞춰요
   // 고쳐 읽는 낱말은 이름·메뉴·사람·몸 상태처럼 '무엇'을 가리키는 말만 (말끝·시간 표현은 빼요)
-  const FUZZY_CATS = ["target", "place", "food", "party", "pet", "body", "want", "ask", "company", "from", "transit", "weather"];
+  const FUZZY_CATS = ["spot", "target", "place", "food", "party", "pet", "body", "want", "ask", "company", "from", "transit", "weather"];
   let _vocab = null;
   function vocab() {
     if (_vocab) return _vocab;
@@ -249,6 +249,18 @@
     } else if (/크리스마스이브|성탄이브|크리스마스전날/.test(sq)) {
       let d = new Date(now.getFullYear(), 11, 24); if (diffTo(d) < 0) d = new Date(now.getFullYear() + 1, 11, 24);
       hit("day", diffTo(d), "크리스마스 이브");
+    } else if (/새해첫날|새해첫|신정|1월1일|해돋이날|새해에|새해날/.test(sq)) {
+      let d = new Date(now.getFullYear() + (now.getMonth() === 0 && now.getDate() === 1 ? 0 : 1), 0, 1);
+      hit("day", diffTo(d), "1월 1일 (신정)");
+    } else if (/연말|섣달그믐|12월31일|마지막날|올해마지막/.test(sq) && !/연말정산/.test(sq)) {
+      let d = new Date(now.getFullYear(), 11, 31); if (diffTo(d) < 0) d = new Date(now.getFullYear() + 1, 11, 31);
+      hit("day", diffTo(d), "12월 31일");
+    } else if (/설날|설연휴|구정|설명절|설에|설당일/.test(sq) || /추석|한가위|추석연휴/.test(sq)) {
+      // 날짜를 확인한 해만 넣어요 (우주항공청 2027년 월력요항: 설날 2월 7일, 추석 9월 15일)
+      const H = { 설: [[2027, 1, 7]], 추석: [[2027, 8, 15]] };
+      const key = /추석|한가위/.test(sq) ? "추석" : "설";
+      const d = (H[key] || []).map(([y, mo, da]) => new Date(y, mo, da)).find(x => diffTo(x) >= 0);
+      if (d) { hit("day", diffTo(d), `${key === "설" ? "설날" : "추석"} (${d.getMonth() + 1}월 ${d.getDate()}일)`); o.holiday = key; }
     } else if (/크리스마스|성탄절|성탄/.test(sq)) {
       let d = new Date(now.getFullYear(), 11, 25); if (diffTo(d) < 0) d = new Date(now.getFullYear() + 1, 11, 25);
       hit("day", diffTo(d), "크리스마스");
@@ -270,8 +282,9 @@
         const mon = x => (x + 6) % 7;                        // 월요일 = 0
         let add = (want - wdNow + 7) % 7;                     // 가장 가까운 그 요일 (오늘 포함)
         if (wk && wk.v === "next") add = (7 - mon(wdNow)) + mon(want);
-        if (/주말/.test(wh.w) && wdNow === 0 && !(wk && wk.v === "next")) add = 0;   // 일요일에 "주말" = 오늘
-        hit("day", add, `${wk && wk.v === "next" ? "다음 주 " : ""}${/주말/.test(wh.w) && add === 0 && wdNow === 0 ? "일" : WD[want]}요일`);
+        // 일요일에 "주말" = 오늘. 다만 일요일 오후 4시가 지나면(마지막 노을 출항 무렵) 다음 토요일로
+        if (/주말/.test(wh.w) && wdNow === 0 && !(wk && wk.v === "next")) add = (now.getHours() * 60 + now.getMinutes() >= 16 * 60 && !/오늘|이따|지금/.test(sq)) ? 6 : 0;
+        hit("day", add, `${wk && wk.v === "next" ? "다음 주 " : ""}${/주말/.test(wh.w) && wdNow === 0 ? (add === 0 ? "일" : "다음 토") : WD[want]}요일`);
       } else if (findAll("weekdayOnly", s).length) {
         const add = wdNow === 6 ? 2 : wdNow === 0 ? 1 : 0;
         hit("day", add, "평일");
@@ -408,6 +421,75 @@
     // 궁금한 것 (질문)
     o.ask = [...new Set(findAll("ask", s).map(h => h.v))];
 
+    // 주변 관광지: "짚라인도 타고 싶어요", "아이랑 박물관 들렀다가", "구경거리도 넣어 줘"
+    {
+      const sh = findAll("spot", s);
+      const named = [...new Set(sh.filter(h => h.v !== "any").map(h => h.v))];
+      if (named.length) { o.spots = named; o.found.push(...named.map(n => n.replace(/^강릉 /, ""))); }
+      else if (sh.length) { o.spotAny = true; o.found.push("관광지도 넣기"); }
+    }
+    // 머무는 시간: 반나절 · 하루 종일 · 점심과 저녁 둘 다
+    if (/하루종일|온종일|하루꽉|종일|하루를통째|하루다|꽉채워|풀코스|하루내내|아침부터저녁/.test(sq)) { o.longDay = true; o.found.push("하루 종일"); }
+    else if (/반나절|반일|한나절/.test(sq)) { o.halfDay = true; if (!o.afterBudget && o.endBy == null) o.afterBudget = 180; o.found.push("반나절"); }
+    if (/(점심|낮).{0,6}(저녁|밤).{0,6}(둘다|다|모두|두번|같이|까지|도)|두끼|밥두번|식사두번|두번먹|점심저녁/.test(sq)) {
+      o.twoMeals = true; o.meal = true; o.found.push("점심·저녁 둘 다");
+      // 점심부터 먹으려면 오전에 타요 (시각·노을을 따로 말하지 않았을 때)
+      if (/오후|노을|일몰|해\s*질|저녁에\s*타|밤에\s*타/.test(raw.replace(/점심.{0,8}저녁/, "")) || (o.time != null && o.time >= 13 * 60)) { if (!o.preMeal) { o.preMeal = true; o.found.push("타기 전 점심"); } }
+      else if (o.time == null && o.slot !== "sunset" && !/오후에?\s*타|노을|일몰/.test(raw)) { const old = o.slot; o.slot = "am"; if (old && old !== "am") o.found = o.found.filter(f => f !== { pm: "오후" }[old]); if (!o.found.includes("오전")) o.found.push("오전"); }
+    }
+    // 도착 시각부터: "11시에 강릉역 도착", "KTX 10시 반 도착", "터미널에 2시쯤 내려요"
+    {
+      const ar = raw.match(/(오전|오후|아침|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(쯤|경|정도)?\s*(에)?\s*(강릉역|역에|역|터미널|고속버스터미널|시외버스터미널|버스터미널|양양공항|공항|ktx|KTX|기차|버스|강릉|안목|마리나)?\s*(에|으로|로)?\s*(도착|내려|떨어져|와요|가요|들어가|들어와|올게|와서|내린)/)
+        || raw.match(/(강릉역|터미널|공항|ktx|KTX|기차|버스)\S*\s*(오전|오후|아침|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(쯤|경)?\s*(에)?\s*(도착|내려|와요|떨어)/);
+      if (ar) {
+        const g = ar[0];
+        const hm2 = g.match(/(오전|오후|아침|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/);
+        let h = Number(hm2[2]); const mi = hm2[3] ? (/반/.test(hm2[3]) ? 30 : Number(hm2[4] || 0)) : 0;
+        if ((hm2[1] === "오후" || (!hm2[1] && h < 8)) && h < 12) h += 12;
+        const v = h * 60 + mi;
+        if (v >= 6 * 60 && v <= 20 * 60 && /도착|내려|떨어|와요|와서|내린|올게|들어/.test(g)) {
+          const from = /공항/.test(raw) ? "airport" : /터미널|고속버스|시외버스/.test(raw) ? "terminal" : /강릉역|ktx|KTX|기차|역에|역\s*도착/.test(raw) ? "station" : /버스/.test(g) ? "terminal" : "here";
+          o.arriveAt = v; o.arriveFrom = from;
+          if (from !== "here" && !o.from) o.from = from === "airport" ? null : from;
+          if (o.time === v) { delete o.time; o.found = o.found.filter(f => f !== `${fmt(v)} 출항`); }
+          o.found.push(`${fmt(v)} ${{ airport: "공항", terminal: "터미널", station: "강릉역", here: "안목" }[from]} 도착`);
+        }
+      } else if (/(ktx|KTX|기차|버스)\S*\s*(내려서|내리자마자|내리면|타고와서)\s*(바로|곧장)?/.test(raw)) {
+        o.fromStationNow = true;
+      }
+    }
+    // 같이 가는 사람이 섞인 경우: 아이와 어르신, 반려동물과 아이 · 일부만 멀미
+    {
+      const kidW = /아이|애들|아기|딸|아들|조카|유아|초등|꼬마|어린이|키즈|손주|손자|손녀/.test(sq), oldW = /부모님|어르신|할머니|할아버지|엄마아빠|어머니|아버지|노부모|장인|장모|시부모|칠순|팔순|환갑/.test(sq);
+      if (kidW && oldW) { o.kid = true; o.senior = true; o.mixed = true; if (!o.found.includes("아이·어르신 함께")) o.found.push("아이·어르신 함께"); }
+      if (o.body.sick && /(남편|아내|와이프|엄마|아빠|친구|한명|한 명|동생|형|누나|언니|오빠|애|아이|딸|아들|일행)\s*(만|이|가|은|는)?\s*(좀|조금|살짝)?\s*멀미/.test(raw) && /만|중에|한명|한 명/.test(raw)) { o.sickSome = true; o.found = o.found.map(f => f === BODY_LABEL.sick ? "일행 중 멀미 걱정" : f); }
+    }
+    // 이미 가 본 곳·먹어 본 메뉴 빼기: "하슬라가배는 가봤어요", "대게는 어제 먹었어요", "버거 말고"
+    {
+      const NO = "(?:은|는|도|이|가)?\\s*(?:이미|벌써|어제|지난번에?|저번에?|예전에)?\\s*(?:가\\s*봤|가봤|다녀왔|갔었|가 본|가본|먹어\\s*봤|먹어봤|먹었|먹고 왔|질려|질렸|말고|빼고|빼 주|빼줘|제외|싫|안 땡|안땡|별로)";
+      const endOf = h => (s.pos ? s.pos[h.at + h.len - 1] : raw.length - 1) + 1;
+      const noAfter = h => new RegExp("^\\s*" + NO).test(raw.slice(endOf(h), endOf(h) + 20));
+      const ex = [], nomenu = [];
+      for (const h of findAll("place", s)) if (noAfter(h)) ex.push(h.v);
+      for (const h of findAll("food", s)) if (noAfter(h)) nomenu.push(h.v);
+      if (ex.length) { o.exclude = [...new Set(ex)]; o.must = (o.must || []).filter(n => !o.exclude.includes(n)); o.found = o.found.filter(f => !o.exclude.some(n => n.replace(/ (강릉|안목).*$/, "") === f)); o.found.push(...o.exclude.map(n => `${n.replace(/ (강릉|안목).*$/, "")} 빼기`)); }
+      if (nomenu.length) {
+        o.noMenu = [...new Set(nomenu)];
+        if (o.noMenu.includes(o.food)) {
+          o.found = o.found.filter(f => f !== o.food); o.food = null;
+          const other = findAll("food", s).map(h => h.v).find(v => !o.noMenu.includes(v));       // "버거 말고 회" → 회
+          const hoe = /(^|[\s,])회(?=\s*(먹|좋|로|가|도|요|$|,))/.test(raw) && !o.noMenu.includes("회") ? "회" : null;
+          const nf = other || hoe; if (nf) { o.food = nf; o.meal = true; o.found.push(nf); }
+        }
+        o.found.push(...o.noMenu.map(n => `${n} 빼기`));
+      }
+    }
+    // 하루 종일·반나절은 요트를 오래 타라는 말이 아니에요 / "둘 다"의 '둘'은 사람 수가 아니에요
+    {
+      if ((o.longDay || o.halfDay) && o.wants.longRide && !/오래\s*타|길게\s*타|긴\s*코스|오래\s*있는\s*요트/.test(raw)) { delete o.wants.longRide; o.found = o.found.filter(f => f !== "오래 타기"); }
+      if (o.twoMeals && o.people === 2 && !/둘이|두\s*명|2\s*명|두\s*사람|커플|연인|부부/.test(raw)) { delete o.people; o.found = o.found.filter(f => f !== "2명"); }
+    }
+
     // 예산: "1인 3만원 이하", "둘이 10만원 안으로", "총 30만원까지"
     {
       const bm = raw.match(/(\d+(?:\.\d+)?)\s*만\s*(?:(\d)\s*천\s*)?원?(?![원\s]*대)|(\d{1,3}(?:,\d{3})+|\d{5,})\s*원(?!\s*대)/);
@@ -437,15 +519,20 @@
     const onlyT = om ? (/카페|커피|빵집|디저트/.test(om[1]) ? "cafe" : /요트|배/.test(om[1]) ? "yacht" : "food") : null;
     const sigs = findAll("courseSig", s).map(h => h.w);
     const plain = !o.food && !o.meal && !o.cafeOnly && !o.cafeHop;
-    const strongSig = sigs.filter(w => !(tg.size === 1 && tg.has("yacht") && plain && /^타고/.test(w))).length > 0;
+    // 도착 시각·반나절·하루 종일·점심과 저녁·관광지를 함께 말했으면 하루 코스예요
+    const courseish = o.arriveAt != null || o.halfDay || o.longDay || o.twoMeals || ((o.spots || []).length || o.spotAny) && /요트|세일링|카페|식당|맛집/.test(raw);
+    const strongSig = courseish || sigs.filter(w => !(tg.size === 1 && tg.has("yacht") && plain && /^타고/.test(w))).length > 0;
     const orderSaid = (o.cafeOnly || o.cafeHop || o.foodFirst || o.cafeFirst || o.noAfter) && /요트|배\s*(타|에서)|타고|타면|탄\s*(뒤|후|다음)|내려|코스|일정/.test(raw);
     if ((verb || only) && tg.size && (only || !orderSaid)) {
       if (onlyT && tg.has(onlyT)) o.mode = onlyT;                 // "카페만 알려줘"는 다른 말이 있어도 카페만
       else if (tg.size === 1 && (only || !strongSig)) o.mode = [...tg][0];
       else if (tg.size === 2 && tg.has("cafe") && tg.has("food") && !strongSig) o.mode = "places";
     }
+    // "아이랑 갈 만한 관광지 추천", "볼거리 뭐 있어요?" → 관광지만
+    if (!o.mode && (o.spotAny || (o.spots || []).length) && (verb || only) && !strongSig && !tg.size && !/요트|세일링/.test(raw)) o.mode = "spot";
     if (o.mode) {
-      o.found.push({ cafe: "카페만 추천", food: "식당만 추천", yacht: "요트만 추천", places: "카페·식당 추천" }[o.mode]);
+      o.found.push({ cafe: "카페만 추천", food: "식당만 추천", yacht: "요트만 추천", places: "카페·식당 추천", spot: "관광지만 추천" }[o.mode]);
+      if (o.mode === "spot") o.found = o.found.filter(f => f !== "관광지도 넣기");
       o.ask = (o.ask || []).filter(a => !["cafes", "foods", "courses"].includes(a));
       if (o.mode !== "yacht") o.found = o.found.map(f => f.replace(/ 출항$/, " 기준"));
       if (o.body.walkHard && /가까운|근처|코앞|바로\s*(앞|옆)|분\s*거리|걸어서\s*(금방|바로)/.test(raw) && !/못\s*걷|걷기\s*힘|무릎|다리|허리|관절/.test(raw)) o.found = o.found.map(f => f === BODY_LABEL.walkHard ? "가까운 곳" : f);
@@ -550,7 +637,7 @@
     const steps = [], notes = [], cands = [];
     const limit = Math.min(DAY_END, o.endBy != null ? o.endBy - endBuffer(o) : DAY_END);
     const choose = (kind, list, base, idx) => {
-      const pool = stay => (list || []).filter(p => !used.has(p.name)).map(p => {
+      const pool = stay => (list || []).filter(p => !used.has(p.name) && !blocked(p, kind, o)).map(p => {
         const mv = Math.max(2, Math.abs((p.walk || 0) - at)), st = r10(t + mv);
         return { p, mv, st, sc: fitScore(p, kind, o, w, at) };
       }).filter(x => openAt(x.p, wd, x.st, stay) && x.st + stay <= limit);
@@ -617,10 +704,82 @@
     return { steps, t, at, ateMeal, notes, cands, waited };
   }
 
+  // 손님이 빼 달라고 한 가게·메뉴 ("하슬라가배는 가봤어요", "대게는 어제 먹었어요")
+  function blocked(p, kind, o) {
+    if ((o.exclude || []).includes(p.name)) return true;
+    if (kind === "food" && (o.noMenu || []).length) { const ms = profile(p).menus; if (ms.length && ms.every(m => o.noMenu.includes(m))) return true; }
+    return false;
+  }
+
+  /* ---------- 주변 관광지 넣기 ---------- */
+  const md = d => d ? `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "";
+  const ymd = d => d ? `${d.getFullYear()}-${md(d)}` : "";
+  function spotOpen(p, wd, t, date) {
+    if (!p.hours) return false;
+    if (date && (p.closed || []).some(x => x === md(date) || x === ymd(date))) return false;
+    const m = date ? date.getMonth() + 1 : 0;
+    const hrs = (p.winter && p.winter.months.includes(m)) ? p.winter.hours : p.hours;
+    return openAt(Object.assign({}, p, { hours: hrs }), wd, t, p.stay || 60);
+  }
+  function spotScore(p, o, w) {
+    const tg = new Set(p.tags || []); let sc = 0;
+    if ((o.spots || []).includes(p.name)) sc += 100;
+    if (w.cold || w.rain || w.storm) sc += tg.has("indoor") ? 6 : -4;
+    if (o.kid || o.party === "family") sc += tg.has("kids") ? 4 : 0;
+    if (o.senior || o.party === "senior") sc += tg.has("indoor") ? 3 : tg.has("active") ? -3 : 0;
+    if (o.party === "couple" || o.party === "friends") sc += tg.has("active") ? 2 : 1;
+    const b = o.body || {};
+    if (b.walkHard || b.wheel || b.stroller) sc += tg.has("active") ? -4 : tg.has("indoor") ? 2 : 0;
+    if (b.pregnant) sc += tg.has("active") ? -20 : 0;
+    if (o.wants && o.wants.photo) sc += tg.has("photo") ? 2 : 0;
+    return sc;
+  }
+  function chooseSpot(ctx, t, at, used, limit) {
+    const { o, wd, P, w = {}, date } = ctx;
+    const xs = (P.sights || []).filter(p => p.hours && !used.has(p.name) && !(o.exclude || []).includes(p.name)).map(p => {
+      const buf = p.moveBuffer || 15, st = r10(t + buf);
+      return { p, buf, st, sc: spotScore(p, o, w) };
+    }).filter(x => spotOpen(x.p, wd, x.st, date) && x.st + (x.p.stay || 60) <= limit && x.sc > -10);
+    if (!xs.length) return null;
+    xs.sort((a, b) => b.sc - a.sc || a.buf - b.buf);
+    const x = xs[0];
+    return { x, steps: [
+      { kind: "move", text: `이동 여유 ${x.buf}분 (걷는 시간은 지도에서 확인해 주세요)` },
+      { kind: "spot", time: x.st, end: x.st + (x.p.stay || 60), place: x.p, title: x.p.name,
+        sub: [(o.spots || []).includes(x.p.name) ? "말씀하신 곳" : (w.cold || w.rain || w.storm) && (x.p.tags || []).includes("indoor") ? "날씨와 상관없이 실내에서" : (x.p.tags || []).includes("kids") && (o.kid || o.party === "family") ? "아이와 함께 체험" : "주변 관광지", x.p.fee].filter(Boolean).join(" · ") }
+    ] };
+  }
+  // 관광지·하루 종일·점심과 저녁 둘 다가 들어간 내린 뒤 일정 (아니면 null → 보통 일정)
+  function planAfterPlus(ctx) {
+    const o = ctx.o, w = ctx.w || {};
+    const named = (o.spots || []).length > 0, wantSpot = named || o.spotAny || o.longDay || w.storm;
+    if (!wantSpot && !o.twoMeals) return null;
+    const used = ctx.used || new Set(), steps = [], notes = [], cands = [];
+    let t = ctx.t, at = ctx.at || 0, ateMeal = false, waited = false, spotDone = false;
+    const limit = Math.min(DAY_END, o.endBy != null ? o.endBy - endBuffer(o) : DAY_END);
+    const trySpot = () => { const r = chooseSpot(ctx, t, at, used, limit); if (!r) return false; steps.push(...r.steps); used.add(r.x.p.name); t = r.x.st + (r.x.p.stay || 60); return true; };
+    const lunchNow = isMeal(r10(t)) && t < 14 * 60 && !o.cafeOnly && (o.meal || o.food || o.twoMeals || o.longDay);
+    if ((named && !lunchNow) || w.storm) spotDone = trySpot();   // 말한 곳·특보 날은 먼저 (점심때면 밥 먼저)
+    const run = (oo) => { const r = planAfter(Object.assign({}, ctx, { o: oo, t, at, used })); steps.push(...r.steps); notes.push(...r.notes); cands.push(...(r.cands || [])); t = r.t; at = r.at; ateMeal = ateMeal || r.ateMeal; waited = waited || r.waited; return r; };
+    const r1 = run(o);
+    if (!spotDone && wantSpot) spotDone = trySpot();
+    // 하루 종일·점심과 저녁 둘 다: 저녁 식사 전이면 한 바퀴 더 (카페 → 저녁)
+    const ateDinner = steps.some(x => x.kind === "food" && x.time >= 16 * 60 + 30);
+    if ((o.longDay || o.twoMeals) && t < 19 * 60 && !o.noAfter && !ateDinner) {
+      const before = steps.length;
+      if (t >= 16 * 60 && t < 17 * 60) { t = 17 * 60; waited = true; }          // 조금만 기다렸다 바로 저녁
+      run(Object.assign({}, o, { meal: true, cafeOnly: false, cafeHop: false, foodFirst: t >= 17 * 60, cafeFirst: false, preMeal: false, food: (o.twoMeals && r1.ateMeal) ? null : o.food }));
+      if (steps.length > before) notes.push(o.twoMeals ? "점심과 저녁을 모두 넣었어요." : "하루 종일 머무는 일정이라 저녁까지 이어서 짰어요.");
+    }
+    if (named && !spotDone) notes.push(`${o.spots.join(", ")}은(는) 그 시각에 문을 닫거나 시간이 모자라 넣지 못했어요.`);
+    else if (spotDone && !named) notes.push(w.storm ? "요트가 어려운 날이라 실내 관광지로 비는 시간을 채웠어요." : "주변 관광지를 함께 넣었어요.");
+    return { steps, t, at, ateMeal, waited, cands, notes: [...new Set(notes)].filter(n => !(ateMeal && /식사.*넣지 못했어요/.test(n))) };
+  }
+
   /* ---------- 타기 전 식사 ---------- */
   function planBefore(ctx) {
     const { o, wd, P, dep, w = {} } = ctx, swaps = ctx.swaps || {};
-    const ok = (P.food || []).map(p => {
+    const ok = (P.food || []).filter(p => !blocked(p, "food", o)).map(p => {
       const mv = Math.max(2, p.walk || 0), st = Math.floor((dep - 60 - STAY.food - mv) / 10) * 10;
       return { p, mv, st, sc: fitScore(p, "food", o, w, 0) };
     }).filter(x => x.st >= 7 * 60 && openAt(x.p, wd, x.st, STAY.food));
@@ -640,7 +799,9 @@
   function yachtCost(e, o) {
     const m = String(e.price || "").match(/([\d,]+)\s*원/); if (!m) return null;
     const p = Number(m[1].replace(/,/g, "")), ppl = Math.max(1, o.people || 2), perPrice = /^1인/.test(e.price || "");
-    const total = perPrice ? p * ppl : p, per = Math.round(total / ppl);
+    let total = perPrice ? p * ppl : p;
+    if (!perPrice && e.extra && ppl > e.extra.base) total += (ppl - e.extra.base) * e.extra.per;   // 루나로사 전세: 9명부터 1인당 추가
+    const per = Math.round(total / ppl);
     let fits = null, over = 0;
     if (o.budget) { const lim = o.budget.per ? o.budget.amount : o.budget.amount; const val = o.budget.per ? per : total; fits = val <= lim; over = Math.max(0, val - lim); }
     return { total, per, ppl, fits, over };
@@ -667,6 +828,7 @@
       if (o.sick) s += durMin(e.duration) <= 60 ? 10 : -10;
       if (o.cheap) s -= price(e) / 20000;
       if (o.budget) { const c = yachtCost(e, o); if (c) s += c.fits ? 25 : -70 - c.over / 10000; }
+      if (e.months && o.month && !e.months.includes(o.month)) s -= 300;          // 운영하지 않는 달 (예: 수영 코스는 7~8월만)
       if (hooks && hooks.extra) s += hooks.extra(e, o) || 0;
       return { e, s, p: price(e), c: ord(e.company) };
     });
@@ -718,6 +880,7 @@
     const extra = Object.keys(o.wants || {}).filter(k => o.wants[k] && !allowed.includes(k) && !(kind === "cafe" && k === "bakery"));
     if (o.company || (o.car && (o.wants || {}).beer) || (kind !== "cafe" && o.bakery)) return false;
     if (kind === "yacht" && (o.budget || (o.people || 0) > 8 || o.time != null)) return false;
+    if ((o.exclude && o.exclude.length) || (o.noMenu && o.noMenu.length) || o.mixed) return false;
     const need = kind === "yacht" ? (Object.keys(o.body || {}).some(k => o.body[k]) ? null : "none") : needOf(o);
     if (need == null || (need !== "none" && recPref(kind, o) !== "none")) return false;   // 몸 조건 표는 취향 없음일 때만
     return recPref(kind, o) != null && !extra.length
@@ -757,7 +920,7 @@
       if (ids) { pool = ids.map(i => list[i]).filter(Boolean); fromTable = true; }
     }
     const stay = STAY[kind];
-    const all = list.map(p => ({ p, open: openAt(p, wd, min, stay), sc: fitScore(p, kind, o, w, 0) }));
+    const all = list.filter(p => !blocked(p, kind, o)).map(p => ({ p, open: openAt(p, wd, min, stay), sc: fitScore(p, kind, o, w, 0) }));
     let open = all.filter(x => x.open);
     const same = pool && pool.length === open.length && pool.every(p => open.some(x => x.p === p));
     if (same) open = pool.map(p => open.find(x => x.p === p));
@@ -779,6 +942,7 @@
       if (ids && ids.length) { ranked = ids.map(i => D.experiences[i]).filter(Boolean); fromTable = true; }
     }
     if (!ranked) ranked = rankYachts(o, D, ctx.hooks);
+    if (o.month) ranked = ranked.filter(e => !e.months || e.months.includes(o.month));   // 운영하지 않는 달은 빼요
     // 반려동물이면 동반 가능한 코스만
     if (o.pet || o.party === "pet") { const ok = ranked.filter(e => (e.tags || []).includes("반려동물 동반")); if (ok.length) ranked = ok; }
     // 업체를 골고루: 업체마다 가장 잘 맞는 코스 하나씩 먼저, 그다음 나머지 (업체를 말했으면 그대로)
@@ -803,7 +967,8 @@
     const extra = Object.keys(o.wants || {}).filter(k => o.wants[k] && !["wine", "swim", "private", "cheap", "longRide", "shortRide", "bakery"].includes(k));
     return !extra.length && !Object.keys(o.body || {}).some(k => o.body[k] && k !== "sick") && o.endBy == null && !o.noAfter
       && !(o.must && o.must.length) && !o.foodFirst && !o.cafeFirst && !o.afterBudget && !(o.cafeOnly && (o.food || o.meal)) && !(o.cafeHop && (o.food || o.meal))
-      && !(o.kid && o.party !== "family") && !(o.senior && o.party !== "senior");
+      && !(o.kid && o.party !== "family") && !(o.senior && o.party !== "senior")
+      && !(o.spots && o.spots.length) && !o.spotAny && !o.longDay && !o.twoMeals && !(o.exclude && o.exclude.length) && !(o.noMenu && o.noMenu.length) && !o.mixed && o.arriveAt == null;
   }
   const foodDim = o => o.cafeHop && !o.food && !o.meal ? "cafeHop" : o.cafeOnly ? "cafeOnly" : o.food ? o.food : o.bakery ? "빵" : o.meal ? "meal" : "";
   const partyDim = o => o.pet ? "pet" : (o.party || "couple");
@@ -898,6 +1063,6 @@
       move: { kind: "move", text: `마리나까지 걸어서 약 ${x.mv}분` } };
   }
 
-  root.YF = { normalize, qwertyToHangul, fuzzyWord, yachtCost, NEEDS, needOf, rankYachts, recommend, recommendYachts, recTime, recPref, simpleRec, keyRec, CAFE_PREFS, FOOD_PREFS, YACHT_PREFS, REC_HOURS: HOURS, durMin, endBuffer, planBeforeFast, order, fitScore, rng, PICK, parse, score, profile, planAfter, planAfterFast, planBefore, openAt, simple, keyAfter, keyBefore, lookup, weatherClass,
+  root.YF = { planAfterPlus, chooseSpot, spotOpen, blocked, normalize, qwertyToHangul, fuzzyWord, yachtCost, NEEDS, needOf, rankYachts, recommend, recommendYachts, recTime, recPref, simpleRec, keyRec, CAFE_PREFS, FOOD_PREFS, YACHT_PREFS, REC_HOURS: HOURS, durMin, endBuffer, planBeforeFast, order, fitScore, rng, PICK, parse, score, profile, planAfter, planAfterFast, planBefore, openAt, simple, keyAfter, keyBefore, lookup, weatherClass,
     DIM, STAY, hm, fmt, r10, isMeal, TAG_TEXT, PARTY_LABEL };
 })(typeof window !== "undefined" ? window : globalThis);
