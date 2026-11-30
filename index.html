@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com https://script.google.com https://script.googleusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v29">
+  <meta name="site-version" content="v30">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -1392,7 +1392,7 @@ window.SITE_DATA = {
                   { src: "photos/coffee-street-1.jpg", full: "photos/full/coffee-street-1.jpg", title: "커피거리 조형물" },
                   { src: "photos/coffee-cup.jpg", full: "photos/full/coffee-cup.jpg", title: "커피잔 조형물" } ],
         hoursText: "언제나 (가게마다 영업시간이 달라요)", text: "안목해변을 따라 바다가 보이는 카페가 줄지어 있는 거리예요." },
-      { name: "남항진 해변", walkText: "솔바람다리 건너편", map: true,
+      { name: "남항진 해변", walkText: "솔바람다리 건너편", map: true, always: true, stay: 40, moveBuffer: 20, tags: ["photo", "walk"],
         hoursText: "언제나", text: "솔바람다리를 건너면 닿는 조용한 해변이에요. 다리 야경과 함께 걷기 좋아요." },
       { name: "아라나비", addr: "강릉시 공항길127번길 35-7", walkText: "남항진 쪽", map: true,
         hours: [ { d: "023456", o: "10:00", c: "17:00" }, { d: "1", o: "12:00", c: "16:30" } ], stay: 60, moveBuffer: 20, tags: ["active", "photo", "kids"],
@@ -2453,7 +2453,9 @@ function defaultWhen() {
 }
 function fillDefaults(o) {
   const d = defaultWhen(), now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
-  if (!o.slot) o.slot = o.time != null ? (o.time < 12 * 60 ? "am" : o.time >= sunsetDepart(now) - 30 ? "sunset" : "pm") : d.slot;
+  if (!o.slot) o.slot = o.time != null ? (o.time < 12 * 60 ? "am" : o.time >= sunsetDepart(now) - 30 ? "sunset" : "pm")
+    : (o.longDay && (d.day > 0 || now.getHours() < 9)) ? "am"                                                  // 하루 종일이면 아침부터
+    : (o.body && o.body.sick && d.slot === "sunset" && (d.day > 0 || now.getHours() < 13)) ? "pm" : d.slot;   // 멀미 걱정이면 1시간 코스가 많은 오후로
   if (o.day == null) {
     const said = o.found.some(f => /노을|오전|오후|출항/.test(f));
     o.day = said ? (nm > (o.time ?? slotTime(o.slot, now)) - 60 ? 1 : 0) : d.day;
@@ -2496,6 +2498,7 @@ const YACHT_HOOKS = { extra: (e, o) => {
   let s = 0;
   const cap = yachtCap(e); if (o.people && cap && o.people > cap) s -= 80;
   const fx = yachtFixedTime(e); if (o.time != null && fx != null && fx !== o.time) s -= 60;
+  if (o.minDep != null && fx != null && fx < o.minDep) s -= 200;        // 도착하기 전에 떠나는 코스는 못 타요
   return s;
 } };
 function rankYachts(o) {
@@ -2567,6 +2570,8 @@ function budgetNote(e, o) {
   const won = n => n.toLocaleString("ko-KR") + "원";
   const lim = `${o.budget.per ? "1인 " : ""}${won(o.budget.amount)}`;
   if (c.fits) return `예산(${lim}) 안에 드는 코스예요: ${c.ppl}명 기준 ${won(c.total)}${c.ppl > 1 ? ` (1인 ${won(c.per)})` : ""}.`;
+  const fitTime = (D.experiences || []).filter(x => x.type !== "special" && !(x.months && o.month && !x.months.includes(o.month))).map(x => ({ x, c: YF.yachtCost(x, o), fx: yachtFixedTime(x) })).filter(y => y.c && y.c.fits).sort((p, q) => p.c.total - q.c.total)[0];
+  if (fitTime && fitTime.x !== e) return `예산(${lim}) 안에 드는 코스는 ${fitTime.x.name}(${o.budget.per ? `1인 ${won(fitTime.c.per)}` : won(fitTime.c.total)}${fitTime.fx != null ? `, ${fmt(fitTime.fx)} 출항` : ""})인데, 말씀하신 시각·조건과 맞지 않아 ${eun(e.name)} 골랐어요. ${o.budget.per ? `1인 ${won(c.per)}` : `${c.ppl}명 기준 ${won(c.total)}`}으로 ${won(c.over)} 더 들어요.`;
   const cheap = (D.experiences || []).filter(x => x.type !== "special").map(x => ({ x, c: YF.yachtCost(x, o) })).filter(y => y.c).sort((p, q) => p.c.total - q.c.total)[0];
   const cheapTxt = cheap && cheap.x !== e ? ` 가장 싼 코스는 ${cheap.x.name}(${o.budget.per ? `1인 ${won(cheap.c.per)}` : won(cheap.c.total)})이에요.` : "";
   return `예산(${lim}) 안에 드는 요트가 없어요. 고른 코스는 ${o.budget.per ? `1인 ${won(c.per)}` : `${c.ppl}명 기준 ${won(c.total)}`}으로 ${won(c.over)} 더 들어요.${cheapTxt}`;
@@ -2579,6 +2584,7 @@ function makePlan(o) {
   if (o.arriveAt != null && !o.booked) {
     const tr = travelFrom(o.arriveFrom, o.car), ready = Math.ceil((o.arriveAt + tr.min) / 10) * 10;
     arriveInfo = { at: o.arriveAt, ready, tr };
+    o.minDep = ready + 30;
     if (o.time == null) {
       let dep0 = Math.max(10 * 60, Math.ceil((ready + 30) / 60) * 60);
       const sd = sunsetDepart(addDays(new Date(), o.day || 0));
@@ -2600,6 +2606,7 @@ function makePlan(o) {
   const sunset = hm(D.live.sunset);
   const P = D.places || { cafe: [], food: [], walk: [] };
   const why = [], steps = [], used = new Set(), swaps = o.swaps || {};
+  let preSpot = null;
   const storm = /풍랑/.test(w.alert) || (w.st && w.st.key === "stop");
   const cold = (w.temp < 12) || (w.wind >= 8) || (w.water < 15);
   if (w.st) why.push(`${["오늘", "내일", "모레"][o.day] || "그날"} 바다: ${w.st.text}${isNaN(w.wind) ? "" : ` (바람 ${w.wind}m/s${isNaN(w.wave) ? "" : `, 파도 ${w.wave}m`})`}`);
@@ -2614,7 +2621,7 @@ function makePlan(o) {
     pick = ranked[(o.yacht || 0) % Math.max(ranked.length, 1)];
     dep = o.time != null ? o.time : slotTime(o.slot, date);
     const fx = yachtFixedTime(pick);
-    if (fx != null && fx !== dep) { why.push(`${eun(pick.name)} ${fmt(fx)} 출항이라 그 시각에 맞췄어요.`); dep = fx; }
+    if (fx != null && fx !== dep && !(o.minDep != null && fx < o.minDep)) { why.push(`${eun(pick.name)} ${fmt(fx)} 출항이라 그 시각에 맞췄어요.`); dep = fx; }
     const bw = budgetNote(pick, o); if (bw) why.push(bw);
   }
   const notices = [];
@@ -2633,6 +2640,7 @@ function makePlan(o) {
   } else {
     const dur = durMin(pick && pick.duration);
     if (o.preMeal && arriveInfo && dep - 60 - 100 < arriveInfo.ready) { why.push("도착 시각 때문에 타기 전 식사는 넣지 못했어요. 내린 뒤에 식사를 넣었어요."); o = Object.assign({}, o, { preMeal: false, meal: true }); }
+    if (o.preMeal && dep - 60 - 100 < 10 * 60 + 30) { why.push("오전 일찍 출항이라 식사는 내린 뒤에 넣었어요."); o = Object.assign({}, o, { preMeal: false, meal: true }); }
     if (o.preMeal) {   // 타기 전에 식사: 표(course-cases.js)에서 바로 찾고, 없으면 그 자리에서 계산
       const bctx = { o, wd: date.getDay(), dep, P, w, swaps };
       const r = YF.planBeforeFast(bctx) || YF.planBefore(bctx);
@@ -2645,6 +2653,23 @@ function makePlan(o) {
       if (arriveInfo.ready > dep - 30) why.push(`${fmt(arriveInfo.at)}에 도착하면 안목까지 이동해 ${fmt(dep)} 출항이 빠듯해요. 업체에 미리 알려 주세요.`);
       else why.push(`${fmt(arriveInfo.at)} ${ST[o.arriveFrom] || ""} 도착에 맞춰, 이동 시간을 더해 탈 수 있는 첫 출항(${fmt(dep)})으로 짰어요.`);
     }
+    // 말한 관광지를 타기 전에 다녀올 수 있으면 먼저 (내린 뒤엔 문 닫는 경우: "3시에 타요 + 컵박물관")
+    if (((o.spots || []).length || o.spotAny) && !o.preMeal && pick) {
+      const nowM = new Date().getHours() * 60 + new Date().getMinutes();
+      const earliest = Math.max(9 * 60, arriveInfo ? arriveInfo.ready : 0, o.day === 0 ? nowM + 20 : 0);
+      const after0 = dep + dur + 10;
+      const wantList = (o.spots || []).length ? o.spots : (P.sights || []).filter(p => p.hours && !((o.body || {}).pregnant || (o.body || {}).wheel || o.senior) || (p.tags || []).includes("indoor")).sort((a, b) => ((b.tags || []).includes("indoor") - (a.tags || []).includes("indoor")) * ((cold || w.rain) ? 1 : 0)).map(p => p.name);
+      const cand = ((P.sights || []).filter(p => wantList.includes(p.name) && p.hours).sort((a, b) => wantList.indexOf(a.name) - wantList.indexOf(b.name)).map(p => {
+        const buf = p.moveBuffer || 15, st = Math.floor((dep - 60 - buf - (p.stay || 60)) / 10) * 10;
+        const laterOK = YF.spotOpen(p, date.getDay(), Math.ceil((after0 + buf) / 10) * 10, date) && after0 + buf + (p.stay || 60) <= 21 * 60;
+        return { p, buf, st, ok: st >= earliest && YF.spotOpen(p, date.getDay(), st, date) && !laterOK };
+      }).find(x => x.ok));
+      if (cand) {
+        steps.push({ kind: "spot", time: cand.st, end: cand.st + (cand.p.stay || 60), place: cand.p, title: cand.p.name, sub: [(o.spots || []).length ? "말씀하신 곳 (내린 뒤엔 문을 닫아 먼저 들러요)" : "주변 관광지 (내린 뒤엔 문을 닫아 먼저 들러요)", cand.p.fee].filter(Boolean).join(" · ") });
+        steps.push({ kind: "move", text: `마리나로 이동 여유 ${cand.buf}분 (걷는 시간은 지도에서 확인해 주세요)` });
+        used.add(cand.p.name); preSpot = cand.p.name;
+      }
+    }
     steps.push({ kind: "arrive", time: arriveInfo ? Math.max(dep - 60, arriveInfo.ready) : dep - 60, title: "강릉항 요트마리나 도착",
       sub: [o.car ? "강릉항 공영주차장 (24시간 무료)" : busLine(o.from), "화장실은 안목 여행자센터에서 미리",
             o.sick ? "먹는 멀미약은 지금 (탑승 1시간 전)" : ""].filter(Boolean).join(" · ") });
@@ -2652,19 +2677,25 @@ function makePlan(o) {
       sub: pick ? [comp && comp.name, pick.duration, pick.price, totalPrice(pick, o.people)].filter(Boolean).join(" · ") : "" });
     if (!isNaN(sunset) && sunset > dep && sunset < dep + dur) steps.push({ kind: "sun", time: sunset, title: "바다 위에서 노을", sub: "요트 위에서 해 지는 걸 봐요. 바람막이를 챙기세요." });
     t = dep + dur + 10;   // 내려서 정리하는 10분
-    if (o.sick) why.push("멀미 걱정이 있어 짧은 코스를 먼저 골랐어요.");
+    if (o.sick) why.push(YF.durMin(pick.duration) <= 60 ? "멀미 걱정이 있어 짧은 코스를 먼저 골랐어요." : `멀미 걱정이 있지만 말씀하신 시간대에는 ${pick.duration} 코스뿐이에요. 탑승 1시간 전에 멀미약을 드세요.`);
     if (o.pet || o.party === "pet") why.push("반려동물과 탈 수 있는 코스를 골랐어요. 가게는 반려동물 동반이 되는지 미리 확인해 주세요.");
   }
   // 내린 뒤 카페·식당: 경우의 수 표(course-cases.js)에서 바로 꺼내고, 특별한 요청이 있으면 엔진이 그 자리에서 계산
   const wx = { cold, rain: !!w.rain, storm };
   // "내린 뒤 2시간만" → 그 안에 끝나게 (끝나는 시각으로 바꿔서 엔진에 넘겨요)
-  const oA = (o.afterBudget && o.endBy == null) ? Object.assign({}, o, { endBy: t + o.afterBudget + 20 }) : o;
+  let oA = (o.afterBudget && o.endBy == null) ? Object.assign({}, o, { endBy: t + o.afterBudget + 20 }) : o;
+  if (preSpot) { const rest = (o.spots || []).filter(n => n !== preSpot); oA = Object.assign({}, oA, { spots: rest, spotAny: false, preSpot }); }
   for (const n of (o.exclude || [])) used.add(n);          // 빼 달라고 한 가게
   const actx = { o: oA, wd: date.getDay(), t, w: wx, P, used, at: 0, swaps, date };
   const after = (!storm && YF.planAfterFast(actx)) || (YF.planAfterPlus && YF.planAfterPlus(actx)) || YF.planAfter(Object.assign(actx, { used }));
   steps.push(...after.steps);
   t = after.t; let at = after.at;
   why.push(...after.notes);
+  // 말한 메뉴를 못 넣었으면 이유를 꼭 적어요
+  if (o.food && !o.cafeOnly && !storm) {
+    const fs2 = steps.filter(s => s.kind === "food"), has = fs2.some(s => YF.profile(s.place).menus.includes(o.food));
+    if (!has && !why.some(w => w.includes(o.food))) why.push(fs2.length ? `그 시각에 여는 ${o.food} 가게가 없어 다른 식당을 골랐어요.` : `시간이 모자라 ${o.food} 식사는 넣지 못했어요.`);
+  }
   if (after.fromTable) why.push("카페·식당은 미리 계산해 둔 경우의 수 표에서 골랐어요.");
   // 노을·야경 (밤 9시 30분 전까지만)
   const walks = P.walk || [];
@@ -3325,12 +3356,12 @@ function pageHome() {
 
 // 안목 코스 페이지 (문장 입력 → 결과)
 // 코스 짜기 자료(약 470KB)는 첫 화면을 그린 뒤에 받아요. 코스 화면에서 아직이면 받은 뒤 다시 그려요.
-const COURSE_FILES = ["course-dict.js?v=29", "course-engine.js?v=29", "course-cases.js?v=29"];
+const COURSE_FILES = ["course-dict.js?v=30", "course-engine.js?v=30", "course-cases.js?v=30"];
 // 추천만 보여 주기 표(약 175KB)는 추천을 물어볼 때만 받아요. 없어도 같은 결과를 바로 계산해요.
 function loadRecs() {
   if (window.COURSE_RECS || window.__recsLoading) return;
   window.__recsLoading = true;
-  const s = document.createElement("script"); s.src = "course-recs.js?v=29"; s.onerror = () => { window.__recsLoading = false; };
+  const s = document.createElement("script"); s.src = "course-recs.js?v=30"; s.onerror = () => { window.__recsLoading = false; };
   document.head.appendChild(s);
 }
 function loadCourse() {

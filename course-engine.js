@@ -711,10 +711,14 @@
     return false;
   }
 
+  // 받침 따라 조사 ("미술관은", "아라나비는", "아라나비를")
+  function josa(w, a, b) { const t = String(w || "").replace(/[\s)\]]+$/, ""), c = t.charCodeAt(t.length - 1); const jong = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[013678]$/.test(t); return w + (jong ? a : b); }
+
   /* ---------- 주변 관광지 넣기 ---------- */
   const md = d => d ? `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "";
   const ymd = d => d ? `${d.getFullYear()}-${md(d)}` : "";
   function spotOpen(p, wd, t, date) {
+    if (p.always) return t >= 8 * 60 && t + (p.stay || 40) <= 21 * 60;     // 해변처럼 언제나 갈 수 있는 곳 (밤 9시 전까지)
     if (!p.hours) return false;
     if (date && (p.closed || []).some(x => x === md(date) || x === ymd(date))) return false;
     const m = date ? date.getMonth() + 1 : 0;
@@ -724,7 +728,8 @@
   function spotScore(p, o, w) {
     const tg = new Set(p.tags || []); let sc = 0;
     if ((o.spots || []).includes(p.name)) sc += 100;
-    if (w.cold || w.rain || w.storm) sc += tg.has("indoor") ? 6 : -4;
+    if (w.cold || w.rain || w.storm) sc += tg.has("indoor") ? 6 : tg.has("walk") ? -8 : -4;
+    if (tg.has("walk") && !(o.spots || []).includes(p.name)) sc -= 3;      // 해변 산책은 말했을 때 위주로
     if (o.kid || o.party === "family") sc += tg.has("kids") ? 4 : 0;
     if (o.senior || o.party === "senior") sc += tg.has("indoor") ? 3 : tg.has("active") ? -3 : 0;
     if (o.party === "couple" || o.party === "friends") sc += tg.has("active") ? 2 : 1;
@@ -734,9 +739,9 @@
     if (o.wants && o.wants.photo) sc += tg.has("photo") ? 2 : 0;
     return sc;
   }
-  function chooseSpot(ctx, t, at, used, limit) {
+  function chooseSpot(ctx, t, at, used, limit, onlyNamed) {
     const { o, wd, P, w = {}, date } = ctx;
-    const xs = (P.sights || []).filter(p => p.hours && !used.has(p.name) && !(o.exclude || []).includes(p.name)).map(p => {
+    const xs = (P.sights || []).filter(p => (p.hours || p.always) && !used.has(p.name) && !(o.exclude || []).includes(p.name) && (!onlyNamed || (o.spots || []).includes(p.name))).map(p => {
       const buf = p.moveBuffer || 15, st = r10(t + buf);
       return { p, buf, st, sc: spotScore(p, o, w) };
     }).filter(x => spotOpen(x.p, wd, x.st, date) && x.st + (x.p.stay || 60) <= limit && x.sc > -10);
@@ -757,10 +762,28 @@
     const used = ctx.used || new Set(), steps = [], notes = [], cands = [];
     let t = ctx.t, at = ctx.at || 0, ateMeal = false, waited = false, spotDone = false;
     const limit = Math.min(DAY_END, o.endBy != null ? o.endBy - endBuffer(o) : DAY_END);
-    const trySpot = () => { const r = chooseSpot(ctx, t, at, used, limit); if (!r) return false; steps.push(...r.steps); used.add(r.x.p.name); t = r.x.st + (r.x.p.stay || 60); return true; };
+    let gotNamed = false, altName = "";
+    const trySpot = () => {
+      let r = named ? chooseSpot(ctx, t, at, used, limit, true) : null;
+      if (r) gotNamed = true; else r = chooseSpot(ctx, t, at, used, limit, false);
+      if (!r) return false;
+      if (named && !gotNamed) altName = r.x.p.name;
+      steps.push(...r.steps); used.add(r.x.p.name); t = r.x.st + (r.x.p.stay || 60); return true;
+    };
+    // 말한 관광지를 못 넣은 이유: 그날 쉬는지, 마감이 가까운지
+    const whyNot = () => o.spots.map(nm => {
+      const p = (ctx.P.sights || []).find(x => x.name === nm); if (!p) return `${josa(nm, "은", "는")} 자료가 없어요`;
+      const open = [8, 10, 12, 14, 16].some(h => spotOpen(p, ctx.wd, h * 60, ctx.date));
+      return open ? `${josa(nm, "은", "는")} 마감(${p.hoursText ? p.hoursText.split(/[,(]/)[0] : "운영 시간"})이 가까워` : `${josa(nm, "은", "는")} 그날 쉬는 날이라`;
+    }).join(", ");
     const lunchNow = isMeal(r10(t)) && t < 14 * 60 && !o.cafeOnly && (o.meal || o.food || o.twoMeals || o.longDay);
     if ((named && !lunchNow) || w.storm) spotDone = trySpot();   // 말한 곳·특보 날은 먼저 (점심때면 밥 먼저)
     const run = (oo) => { const r = planAfter(Object.assign({}, ctx, { o: oo, t, at, used })); steps.push(...r.steps); notes.push(...r.notes); cands.push(...(r.cands || [])); t = r.t; at = r.at; ateMeal = ateMeal || r.ateMeal; waited = waited || r.waited; return r; };
+    // 관광지를 원하면서 내린 뒤 카페·식당까지 마치면 문을 닫을 것 같을 때 → 관광지 먼저
+    if (!spotDone && (o.spotAny || o.longDay || named) && !lunchNow) {
+      const now1 = chooseSpot(ctx, t, at, used, limit, named), later = chooseSpot(ctx, t + 100, at, used, limit, named);
+      if (now1 && !later) spotDone = trySpot();
+    }
     const r1 = run(o);
     if (!spotDone && wantSpot) spotDone = trySpot();
     // 하루 종일·점심과 저녁 둘 다: 저녁 식사 전이면 한 바퀴 더 (카페 → 저녁)
@@ -768,10 +791,12 @@
     if ((o.longDay || o.twoMeals) && t < 19 * 60 && !o.noAfter && !ateDinner) {
       const before = steps.length;
       if (t >= 16 * 60 && t < 17 * 60) { t = 17 * 60; waited = true; }          // 조금만 기다렸다 바로 저녁
-      run(Object.assign({}, o, { meal: true, cafeOnly: false, cafeHop: false, foodFirst: t >= 17 * 60, cafeFirst: false, preMeal: false, food: (o.twoMeals && r1.ateMeal) ? null : o.food }));
+      run(Object.assign({}, o, { meal: !o.cafeOnly, cafeOnly: !!o.cafeOnly, cafeHop: false, foodFirst: t >= 17 * 60 && !o.cafeOnly, cafeFirst: false, preMeal: false, food: (o.twoMeals && r1.ateMeal) ? null : o.food }));
       if (steps.length > before) notes.push(o.twoMeals ? "점심과 저녁을 모두 넣었어요." : "하루 종일 머무는 일정이라 저녁까지 이어서 짰어요.");
     }
-    if (named && !spotDone) notes.push(`${o.spots.join(", ")}은(는) 그 시각에 문을 닫거나 시간이 모자라 넣지 못했어요.`);
+    if (named && !spotDone) notes.push(`${whyNot()} 넣지 못했어요.`);
+    else if (!spotDone && o.spotAny && !o.preSpot) notes.push("관광지는 문 여는 시간과 맞지 않아 넣지 못했어요. 대부분 17~18시에 닫아요.");
+    else if (named && !gotNamed && altName) notes.push(`${whyNot()} 대신 ${josa(altName, "을", "를")} 넣었어요.`);
     else if (spotDone && !named) notes.push(w.storm ? "요트가 어려운 날이라 실내 관광지로 비는 시간을 채웠어요." : "주변 관광지를 함께 넣었어요.");
     return { steps, t, at, ateMeal, waited, cands, notes: [...new Set(notes)].filter(n => !(ateMeal && /식사.*넣지 못했어요/.test(n))) };
   }
