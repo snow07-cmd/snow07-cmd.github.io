@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com https://script.google.com https://script.googleusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v30">
+  <meta name="site-version" content="v30.1">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -634,6 +634,7 @@ a.chip:hover, button.chip:hover { border-color: var(--primary); color: var(--pri
 .cc-price b { color: var(--ink); font-size: 15px; font-weight: 900; margin-left: 4px; }
 .cc-more { margin-top: auto; font-size: 14px; font-weight: 700; color: var(--primary); }
 .cc[aria-pressed="true"] .cc-more { color: var(--ink); }
+.cc-grid > .cd { grid-column: 1 / -1; margin-top: 0; }
 .cd { margin-top: 16px; background: var(--paper); border: 2px solid var(--primary); border-radius: 10px; padding: 22px 24px; scroll-margin-top: 84px; }
 .cd-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .cd-head h3 { font-size: 22px; font-weight: 900; letter-spacing: -.03em; }
@@ -1757,15 +1758,20 @@ function renderExperiences(selected) {
   if (groups.length === 0) return preparing("조건에 맞는 체험이 없어요", "다른 조건을 골라 보세요.");
   window.__expSel = selected;
   const keep = groups.find(g => g.id === window.__expCompany);
-  const cur = keep || groups[0];
-  window.__expCompany = cur.id;
+  // 휴대폰은 업체 4곳이 한눈에 보이게 처음엔 닫아 두고, 누른 업체만 그 아래에 펼쳐요
+  const cur = keep || (window.innerWidth > 640 ? groups[0] : null);
+  window.__expCompany = cur ? cur.id : null;
+  const cols = expCols(), at = cur ? groups.indexOf(cur) : -1;
+  const end = at < 0 ? -1 : Math.min(groups.length - 1, Math.ceil((at + 1) / cols) * cols - 1);
   return `
     <div class="exp-cards">
-      <p class="muted company-hint">업체 카드를 누르면 아래에 코스가 나와요.</p>
-      <div class="cc-grid">${groups.map(g => companyCard(g, g.id === cur.id, selected.length > 0)).join("")}</div>
-      <div class="cd" id="exp-detail">${companyDetail(cur)}</div>
+      <p class="muted company-hint">업체 카드를 누르면 그 아래에 코스가 펼쳐져요. 한 번 더 누르면 접혀요.</p>
+      <div class="cc-grid">${groups.map((g, i) => companyCard(g, cur && g.id === cur.id, selected.length > 0) + (i === end ? `<div class="cd" id="exp-detail">${companyDetail(cur)}</div>` : "")).join("")}</div>
     </div>`;
 }
+
+// 업체 카드가 한 줄에 몇 개인지 (CSS와 같은 기준)
+function expCols() { return window.innerWidth <= 900 ? 2 : 4; }
 
 // 조건에 맞는 코스를 업체별로 묶기 (업체 순서 = companies 순서)
 function expGroups(selected) {
@@ -3081,7 +3087,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-pl], .pl-swap, [data-share], [data-reroll], [data-course], .pl-more, .pl-alt");
   if (!b) return;
   const o = window.__plan;
-  if (b.matches(".pl-more")) { if (b.dataset.company) window.__expCompany = b.dataset.company; return; }
+  if (b.matches(".pl-more")) { if (b.dataset.company) { window.__expCompany = b.dataset.company; window.__expJump = true; } return; }
   if (b.matches("[data-share]")) { sharePlan(); return; }
   if (!o) return;
   if (b.matches("[data-course]")) {   // 추천만 보다가 → 같은 조건으로 하루 코스
@@ -3486,7 +3492,7 @@ function renderTabbar() {
 }
 document.addEventListener("click", e => {
   const y = e.target.closest && e.target.closest(".ycard[data-company]");
-  if (y) { window.__expCompany = y.dataset.company; return; }
+  if (y) { window.__expCompany = y.dataset.company; window.__expJump = true; return; }
   const s = e.target.closest && e.target.closest(".slot[data-slot]");
   if (s) {
     const label = { am: "오전", pm: "오후", sunset: "노을 시간에" }[s.dataset.slot];
@@ -3530,7 +3536,7 @@ function renderFooter() {
     <div class="container footer-inner">
       <strong>${esc(D.site.name)}</strong>
       <p>${esc(D.site.notice)}</p>
-      <p>사이트 문의 <a href="mailto:${esc(D.site.contact)}">${esc(D.site.contact)}</a></p>
+      <p>사이트 문의 ${esc(D.site.contact)}</p>
       <p>${esc(D.site.yachtContact || "")} <a href="#/yacht">요트 업체 보기</a></p>
       <p class="credit" ${D.live.source ? "" : "hidden"}>날씨 정보: ${esc(D.live.source || "")} 제공</p>
     </div>`;
@@ -3573,15 +3579,29 @@ function routerInner() {
   document.querySelectorAll("[data-nav]").forEach(a =>
     a.classList.toggle("current", hash.startsWith(a.dataset.nav)));
   document.querySelector(".nav")?.classList.remove("open");
+  document.querySelector(".menu-btn")?.setAttribute("aria-expanded", "false");
   renderTabbar();
 
-  // 안전 가이드 특정 항목으로 왔으면 그 위치로, 아니면 맨 위로
+  // 화면 안의 탭을 눌렀으면 탭 줄을 그 자리에 두고 아래 내용만 바꿔요 (위로 튀지 않게)
+  const anc = window.__anchor; window.__anchor = null;
+  const ael = anc && document.querySelector(anc.sel);
+  const headH = (document.getElementById("site-header") || {}).offsetHeight || 0;
+  const jumpTo = window.__expJump && document.querySelector('.cc[aria-pressed="true"]'); window.__expJump = false;
   const focus = parts[0] === "safety" && parts[1] && document.getElementById("safety-tiles");
-  if (focus) focus.scrollIntoView({ behavior: "smooth", block: "center" });
-  else if (!window.__keepScroll) window.scrollTo(0, 0);
+  if (ael) window.scrollTo({ top: ael.getBoundingClientRect().top + window.scrollY - Math.max(anc.top, headH + 8), behavior: "instant" });
+  else if (jumpTo) window.scrollTo({ top: jumpTo.getBoundingClientRect().top + window.scrollY - headH - 12, behavior: "instant" });
+  else if (focus) focus.scrollIntoView({ behavior: "smooth", block: "center" });
+  else if (!window.__keepScroll) window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 /* ---------- 클릭·입력 처리 ---------- */
+// 화면 안의 탭(안목 주변 카페·식당…, 조건 찾기 칩): 누르기 전 탭 줄 위치를 기억해 둬요
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest(".ptabs a, .chip-row a.chip");
+  if (!a) return;
+  const row = a.closest(".ptabs, .chip-row");
+  window.__anchor = { sel: row.classList.contains("ptabs") ? ".ptabs" : ".chip-row", top: row.getBoundingClientRect().top };
+}, true);
 document.addEventListener("submit", e => {
   const form = e.target.closest("[data-ai-form]");
   if (!form) return;
@@ -3678,16 +3698,26 @@ document.addEventListener("click", e => {
   const wrap = b.closest(".exp-cards");
   const g = expGroups(window.__expSel || []).find(x => x.id === b.dataset.company);
   if (!wrap || !g) return;
-  window.__expCompany = g.id;
+  // 누른 카드는 화면에서 그 자리에 그대로 두고, 코스는 그 줄 바로 아래에 펼쳐요
+  const before = b.getBoundingClientRect().top;
+  const closing = b.getAttribute("aria-pressed") === "true";
+  window.__expCompany = closing ? null : g.id;
   wrap.querySelectorAll(".cc").forEach(x => {
-    const on = x === b;
+    const on = !closing && x === b;
     x.setAttribute("aria-pressed", String(on));
     const more = x.querySelector(".cc-more");
     if (more) more.textContent = on ? "코스 보는 중" : "코스 보기";
   });
-  const d = wrap.querySelector("#exp-detail");
-  d.innerHTML = companyDetail(g);
-  if (window.innerWidth <= 640) d.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  let d = wrap.querySelector("#exp-detail");
+  if (closing) { if (d) d.remove(); }
+  else {
+    if (!d) { d = document.createElement("div"); d.className = "cd"; d.id = "exp-detail"; }
+    const cards = [...wrap.querySelectorAll(".cc")], i = cards.indexOf(b), cols = expCols();
+    const end = cards[Math.min(cards.length - 1, Math.ceil((i + 1) / cols) * cols - 1)];
+    end.after(d);
+    d.innerHTML = companyDetail(g);
+  }
+  window.scrollBy({ top: b.getBoundingClientRect().top - before, behavior: "instant" });
 });
 
 // 안전 가이드 단계 버튼: 표지판만 바꿔 그리기 (화면 위치 그대로)
