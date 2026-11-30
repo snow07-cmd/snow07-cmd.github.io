@@ -718,7 +718,10 @@
   const md = d => d ? `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "";
   const ymd = d => d ? `${d.getFullYear()}-${md(d)}` : "";
   function spotOpen(p, wd, t, date) {
-    if (p.always) return t >= 8 * 60 && t + (p.stay || 40) <= 21 * 60;     // 해변처럼 언제나 갈 수 있는 곳 (밤 9시 전까지)
+    if (p.always) {                                                       // 해변처럼 언제나 갈 수 있는 곳
+      const m = date ? date.getMonth() + 1 : 6, dark = p.dayOnly ? (m >= 4 && m <= 9 ? 19 * 60 + 30 : 17 * 60 + 30) : 21 * 60;   // 해변은 해 지기 전까지 (어림)
+      return t >= 8 * 60 && t + (p.stay || 40) <= dark;
+    }
     if (!p.hours) return false;
     if (date && (p.closed || []).some(x => x === md(date) || x === ymd(date))) return false;
     const m = date ? date.getMonth() + 1 : 0;
@@ -774,6 +777,7 @@
     const whyNot = () => o.spots.map(nm => {
       const p = (ctx.P.sights || []).find(x => x.name === nm); if (!p) return `${josa(nm, "은", "는")} 자료가 없어요`;
       const open = [8, 10, 12, 14, 16].some(h => spotOpen(p, ctx.wd, h * 60, ctx.date));
+      if (p.always) return `${josa(nm, "은", "는")} 해가 진 뒤라 걷기 어려워`;
       return open ? `${josa(nm, "은", "는")} 마감(${p.hoursText ? p.hoursText.split(/[,(]/)[0] : "운영 시간"})이 가까워` : `${josa(nm, "은", "는")} 그날 쉬는 날이라`;
     }).join(", ");
     const lunchNow = isMeal(r10(t)) && t < 14 * 60 && !o.cafeOnly && (o.meal || o.food || o.twoMeals || o.longDay);

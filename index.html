@@ -1392,7 +1392,7 @@ window.SITE_DATA = {
                   { src: "photos/coffee-street-1.jpg", full: "photos/full/coffee-street-1.jpg", title: "커피거리 조형물" },
                   { src: "photos/coffee-cup.jpg", full: "photos/full/coffee-cup.jpg", title: "커피잔 조형물" } ],
         hoursText: "언제나 (가게마다 영업시간이 달라요)", text: "안목해변을 따라 바다가 보이는 카페가 줄지어 있는 거리예요." },
-      { name: "남항진 해변", walkText: "솔바람다리 건너편", map: true, always: true, stay: 40, moveBuffer: 20, tags: ["photo", "walk"],
+      { name: "남항진 해변", walkText: "솔바람다리 건너편", map: true, always: true, dayOnly: true, stay: 40, moveBuffer: 20, tags: ["photo", "walk"],
         hoursText: "언제나", text: "솔바람다리를 건너면 닿는 조용한 해변이에요. 다리 야경과 함께 걷기 좋아요." },
       { name: "아라나비", addr: "강릉시 공항길127번길 35-7", walkText: "남항진 쪽", map: true,
         hours: [ { d: "023456", o: "10:00", c: "17:00" }, { d: "1", o: "12:00", c: "16:30" } ], stay: 60, moveBuffer: 20, tags: ["active", "photo", "kids"],
@@ -2540,6 +2540,7 @@ function busLine(from) {
 // 받침에 맞춘 조사: "세일링 1시간은", "일몰 코스는" (괄호·숫자로 끝나면 앞 글자 기준)
 function eunOnly(w) { const t = String(w || "").replace(/[\s)\]]+$/, ""), c = t.charCodeAt(t.length - 1); if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 ? "은" : "는"; return /[013678]$/.test(t) ? "은" : "는"; }
 function eun(w) { return `${w}${eunOnly(w)}`; }
+function eul(w) { return `${w}${eunOnly(w) === "은" ? "을" : "를"}`; }
 // 강릉역·터미널·공항에서 안목까지 걸리는 시간 (자료의 버스·택시 시간으로)
 function travelFrom(from, car) {
   if (from === "here" || !from) return { min: 0, text: "" };
@@ -2571,7 +2572,7 @@ function budgetNote(e, o) {
   const lim = `${o.budget.per ? "1인 " : ""}${won(o.budget.amount)}`;
   if (c.fits) return `예산(${lim}) 안에 드는 코스예요: ${c.ppl}명 기준 ${won(c.total)}${c.ppl > 1 ? ` (1인 ${won(c.per)})` : ""}.`;
   const fitTime = (D.experiences || []).filter(x => x.type !== "special" && !(x.months && o.month && !x.months.includes(o.month))).map(x => ({ x, c: YF.yachtCost(x, o), fx: yachtFixedTime(x) })).filter(y => y.c && y.c.fits).sort((p, q) => p.c.total - q.c.total)[0];
-  if (fitTime && fitTime.x !== e) return `예산(${lim}) 안에 드는 코스는 ${fitTime.x.name}(${o.budget.per ? `1인 ${won(fitTime.c.per)}` : won(fitTime.c.total)}${fitTime.fx != null ? `, ${fmt(fitTime.fx)} 출항` : ""})인데, 말씀하신 시각·조건과 맞지 않아 ${eun(e.name)} 골랐어요. ${o.budget.per ? `1인 ${won(c.per)}` : `${c.ppl}명 기준 ${won(c.total)}`}으로 ${won(c.over)} 더 들어요.`;
+  if (fitTime && fitTime.x !== e) return `예산(${lim}) 안에 드는 코스는 ${fitTime.x.name}(${o.budget.per ? `1인 ${won(fitTime.c.per)}` : won(fitTime.c.total)}${fitTime.fx != null ? `, ${fmt(fitTime.fx)} 출항` : ""})인데, 말씀하신 시각·조건과 맞지 않아 ${eul(e.name)} 골랐어요. ${o.budget.per ? `1인 ${won(c.per)}` : `${c.ppl}명 기준 ${won(c.total)}`}으로 ${won(c.over)} 더 들어요.`;
   const cheap = (D.experiences || []).filter(x => x.type !== "special").map(x => ({ x, c: YF.yachtCost(x, o) })).filter(y => y.c).sort((p, q) => p.c.total - q.c.total)[0];
   const cheapTxt = cheap && cheap.x !== e ? ` 가장 싼 코스는 ${cheap.x.name}(${o.budget.per ? `1인 ${won(cheap.c.per)}` : won(cheap.c.total)})이에요.` : "";
   return `예산(${lim}) 안에 드는 요트가 없어요. 고른 코스는 ${o.budget.per ? `1인 ${won(c.per)}` : `${c.ppl}명 기준 ${won(c.total)}`}으로 ${won(c.over)} 더 들어요.${cheapTxt}`;
@@ -2659,7 +2660,7 @@ function makePlan(o) {
       const earliest = Math.max(9 * 60, arriveInfo ? arriveInfo.ready : 0, o.day === 0 ? nowM + 20 : 0);
       const after0 = dep + dur + 10;
       const wantList = (o.spots || []).length ? o.spots : (P.sights || []).filter(p => p.hours && !((o.body || {}).pregnant || (o.body || {}).wheel || o.senior) || (p.tags || []).includes("indoor")).sort((a, b) => ((b.tags || []).includes("indoor") - (a.tags || []).includes("indoor")) * ((cold || w.rain) ? 1 : 0)).map(p => p.name);
-      const cand = ((P.sights || []).filter(p => wantList.includes(p.name) && p.hours).sort((a, b) => wantList.indexOf(a.name) - wantList.indexOf(b.name)).map(p => {
+      const cand = ((P.sights || []).filter(p => wantList.includes(p.name) && (p.hours || p.always)).sort((a, b) => wantList.indexOf(a.name) - wantList.indexOf(b.name)).map(p => {
         const buf = p.moveBuffer || 15, st = Math.floor((dep - 60 - buf - (p.stay || 60)) / 10) * 10;
         const laterOK = YF.spotOpen(p, date.getDay(), Math.ceil((after0 + buf) / 10) * 10, date) && after0 + buf + (p.stay || 60) <= 21 * 60;
         return { p, buf, st, ok: st >= earliest && YF.spotOpen(p, date.getDay(), st, date) && !laterOK };
