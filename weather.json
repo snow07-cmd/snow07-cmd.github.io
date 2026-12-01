@@ -1,14 +1,14 @@
 {
-  "updated": "09:23",
-  "updatedAt": "2026-12-01T09:23:13.597+09:00",
+  "updated": "09:52",
+  "updatedAt": "2026-12-01T09:52:35.637+09:00",
   "source": "기상청",
   "grid": {
     "nx": 94,
     "ny": 132
   },
   "current": {
-    "temp": 13.9,
-    "wind": 1.2,
+    "temp": 15.7,
+    "wind": 1.8,
     "wave": 0.6,
     "water": 14.2,
     "alert": "없음",
