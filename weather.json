@@ -1,6 +1,6 @@
 {
-  "updated": "18:10",
-  "updatedAt": "2026-12-03T18:10:39.368+09:00",
+  "updated": "18:39",
+  "updatedAt": "2026-12-03T18:39:59.911+09:00",
   "source": "기상청",
   "grid": {
     "nx": 94,
@@ -52,6 +52,51 @@
       "tmin": 9,
       "wind": 2,
       "wave": 2
+    },
+    {
+      "date": "2026-12-08",
+      "sky": "흐리고 비",
+      "tmax": 11,
+      "tmin": 7,
+      "wind": null,
+      "wave": 2.5,
+      "waveRange": "1.5~3.5"
+    },
+    {
+      "date": "2026-12-09",
+      "sky": "흐리고 비/눈",
+      "tmax": 8,
+      "tmin": 5,
+      "wind": null,
+      "wave": 3,
+      "waveRange": "2.5~3.5"
+    },
+    {
+      "date": "2026-12-10",
+      "sky": "흐리고 비/눈",
+      "tmax": 8,
+      "tmin": 3,
+      "wind": null,
+      "wave": 2,
+      "waveRange": "1.5~2.5"
+    },
+    {
+      "date": "2026-12-11",
+      "sky": "흐림",
+      "tmax": 8,
+      "tmin": 3,
+      "wind": null,
+      "wave": 1.8,
+      "waveRange": "1~2.5"
+    },
+    {
+      "date": "2026-12-12",
+      "sky": "흐림",
+      "tmax": 8,
+      "tmin": 3,
+      "wind": null,
+      "wave": 2.3,
+      "waveRange": "1.5~3"
     }
   ]
 }
