@@ -1,34 +1,33 @@
 {
-  "updated": "07:18",
-  "updatedAt": "2026-12-09T07:18:29.434+09:00",
+  "updated": "16:03",
+  "updatedAt": "2026-12-09T16:03:42.050+09:00",
   "source": "기상청",
   "grid": {
     "nx": 94,
     "ny": 132
   },
   "current": {
-    "temp": 6,
-    "wind": 2.9,
-    "wave": 3,
-    "water": 12.4,
+    "temp": 5.2,
+    "wind": 4.7,
+    "wave": 2.3,
+    "water": 12,
     "alert": "없음",
-    "pty": "비"
+    "pty": ""
   },
   "sunset": "17:06",
   "days": [
     {
       "date": "2026-12-09",
       "sky": "비",
-      "tmax": 6,
-      "wind": 7.1,
-      "wave": 2.5
+      "wind": 5.2,
+      "wave": 2
     },
     {
       "date": "2026-12-10",
       "sky": "비",
       "tmax": 8,
       "tmin": 5,
-      "wind": 9,
+      "wind": 8.6,
       "wave": 1.5
     },
     {
@@ -36,7 +35,7 @@
       "sky": "맑음",
       "tmax": 9,
       "tmin": 6,
-      "wind": 8.1,
+      "wind": 7.8,
       "wave": 1.5
     },
     {
