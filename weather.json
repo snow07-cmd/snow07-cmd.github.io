@@ -1,6 +1,6 @@
 {
-  "updated": "04:51",
-  "updatedAt": "2026-12-12T04:51:36.572+09:00",
+  "updated": "05:21",
+  "updatedAt": "2026-12-12T05:21:03.988+09:00",
   "source": "기상청",
   "grid": {
     "nx": 94,
@@ -9,8 +9,8 @@
   "current": {
     "temp": 0,
     "wind": 2.6,
-    "wave": 1.9,
-    "water": 10.4,
+    "wave": 1.6,
+    "water": 10.5,
     "alert": "없음",
     "pty": ""
   },
@@ -20,32 +20,31 @@
       "date": "2026-12-12",
       "sky": "맑음",
       "tmax": 8,
-      "tmin": 1,
-      "wind": 4.6,
+      "wind": 4.5,
       "wave": 1.5
     },
     {
       "date": "2026-12-13",
       "sky": "흐림",
-      "tmax": 9,
+      "tmax": 8,
       "tmin": 4,
-      "wind": 7.2,
-      "wave": 1
+      "wind": 8.4,
+      "wave": 1.5
     },
     {
       "date": "2026-12-14",
       "sky": "비",
       "tmax": 6,
       "tmin": 4,
-      "wind": 8.3,
-      "wave": 2.5
+      "wind": 8.5,
+      "wave": 3
     },
     {
       "date": "2026-12-15",
       "sky": "비",
-      "tmax": 6,
-      "tmin": 2,
-      "wind": 1,
+      "tmax": 4,
+      "tmin": 1,
+      "wind": 2,
       "wave": 1.5
     },
     {
