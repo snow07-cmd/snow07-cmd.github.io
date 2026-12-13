@@ -82,19 +82,19 @@ async function modelList() {
   }
   const all = [...ids].filter(Boolean);
   if (all.length) console.log("받은 모델(일부):", all.filter(x => /claude/i.test(x)).slice(0, 30).join(", ") || all.slice(0, 30).join(", "));
-  const rank = x => /sonnet/i.test(x) ? 0 : /haiku/i.test(x) ? 1 : /opus/i.test(x) ? 2 : 3;
+  const rank = x => /opus/i.test(x) ? 0 : /sonnet/i.test(x) ? 1 : /haiku/i.test(x) ? 2 : 3;   // 내일까지 크레딧을 다 쓰고 채점도 정확하게 → 가장 좋은 모델부터
   return all.filter(x => /claude/i.test(x)).sort((a, b) => rank(a) - rank(b) || b.localeCompare(a));
 }
 async function probe() {
   const fromList = await modelList();
-  const mods = [...new Set([...(process.env.MR_MODEL ? MODELS : []), "claude-sonnet-4-6", "claude-sonnet-4.6", "claude-haiku-4.5", "claude-sonnet-4.5", "claude-opus-4-6", ...fromList.slice(0, 4), ...MODELS])];
+  const mods = [...new Set([...(process.env.MR_MODEL ? MODELS : []), ...fromList, "claude-sonnet-4-6", "claude-sonnet-4.6", "claude-haiku-4.5", "claude-sonnet-4.5", "claude-opus-4-6", ...fromList.slice(0, 4), ...MODELS])];
   let authOk = null;
   for (const rt of ROUTES) for (const [hn, h] of HDR) {
     let res; try { res = await call(rt, h, mods[0], "짧게 답해.", "안녕이라고만 답해.", 20, 30000); } catch (e) { console.log(`시험 ${rt.url} [${hn}] 연결 안 됨`); break; }
     console.log(`시험 ${res.status} ${rt.url} [${hn}] ${res.ok ? "성공" : res.msg}`);
     if (res.ok) { route = { ...rt, h }; model = mods[0]; return; }
     if ((res.status === 404 && !/model/i.test(res.msg)) || res.status === 405) break;          // 이 주소는 없음 → 다음 주소
-    if (res.status === 401 || res.status === 403) continue;            // 이 방식은 안 됨 → 다른 방식
+    if ((res.status === 401 || res.status === 403) && !/allowed_models|model/i.test(res.msg)) continue;   // 이 방식은 안 됨 → 다른 방식
     if (/credit|balance|quota|insufficient|크레딧|잔액/i.test(res.msg) && res.status !== 429) throw new Stop(`크레딧을 다 쓴 것 같아요 (${res.status}).`);
     if (!/model|모델/i.test(res.msg)) continue;
     // 키는 통과했는데 모델 이름이 다른 경우 → 모델만 바꿔 봐요
