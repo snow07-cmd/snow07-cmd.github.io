@@ -8,7 +8,7 @@ import vm from "node:vm";
 import { execSync } from "node:child_process";
 
 const KEY = (process.env.MR_KEY || "").trim().replace(/^["']|["']$/g, "").trim();
-const BASE = (process.env.MR_BASE_URL || "https://api.monorouter.com").replace(/\/$/, "");
+const BASE = (process.env.MR_BASE_URL || "https://monogpt.kr/api/monorouter/v1").replace(/\/$/, "");
 const MODELS = (process.env.MR_MODEL || "claude-sonnet-4-5,claude-sonnet-4-20250514,claude-haiku-4-5").split(",").map(s => s.trim()).filter(Boolean);
 const RUN_MIN = Number(process.env.RUN_MINUTES || 330);   // 한 번 실행에 최대 5시간 30분
 const PARALLEL = Number(process.env.PARALLEL || 3);
@@ -53,32 +53,71 @@ function runEngine(q, seed) {
 }
 
 // ---------- AI 부르기 ----------
-let model = MODELS[0], modelIdx = 0, calls = 0, fails = 0;
-const HEADER_MODES = [{ "x-api-key": KEY }, { "authorization": "Bearer " + KEY }, { "X-API-Key": KEY, "anthropic-api-key": KEY }];
-let hm = 0;
+// 실행 처음에 "주소 × 키 보내는 방식 × 모델"을 짧게 시험해서 되는 조합을 골라요 (아주 적은 크레딧만 써요)
+let calls = 0, fails = 0, route = null, model = "";
 class Stop extends Error {}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const HDR = [["x-api-key", { "x-api-key": KEY }], ["bearer", { "authorization": "Bearer " + KEY }]];
+const ROUTES = [];
+const bases = process.env.MR_BASE_URL ? [BASE] : ["https://monogpt.kr/api/monorouter/v1", "https://monogpt.kr/api/monorouter", "https://monogpt.kr/api/v1", "https://api.monorouter.com"];
+for (const b of bases) {
+  ROUTES.push({ kind: "anthropic", url: b + "/anthropic/v1/messages" }, { kind: "anthropic", url: b + "/anthropic/messages" }, { kind: "anthropic", url: b + "/messages" }, { kind: "anthropic", url: b + "/v1/messages" }, { kind: "openai", url: b + "/chat/completions" }, { kind: "openai", url: b + "/v1/chat/completions" });
+}
+async function call(rt, hdr, mdl, system, user, maxTokens, timeout = 180000) {
+  const isA = rt.kind === "anthropic";
+  const body = isA ? { model: mdl, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }
+                   : { model: mdl, max_tokens: maxTokens, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
+  const r = await fetch(rt.url, { method: "POST", headers: { "content-type": "application/json", ...(isA ? { "anthropic-version": "2023-06-01" } : {}), ...hdr }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
+  const text = await r.text(); calls++;
+  let out = "";
+  if (r.ok) { try { const d = JSON.parse(text); out = isA ? (d.content || []).filter(c => c.type === "text").map(c => c.text).join("") : (d.choices?.[0]?.message?.content || ""); } catch { out = ""; } }
+  return { status: r.status, ok: r.ok && !!out, out, msg: text.slice(0, 300).replace(/\s+/g, " ") };
+}
+async function modelList() {
+  const ids = new Set();
+  for (const b of bases) for (const [, h] of HDR) for (const u of [b + "/models", b + "/v1/models"]) {
+    try { const r = await fetch(u, { headers: h, signal: AbortSignal.timeout(20000) }); const t = await r.text();
+      console.log(`모델 목록 ${r.status} ${u}`);
+      if (r.ok) { try { const d = JSON.parse(t); for (const m of d.data || d.models || []) ids.add(typeof m === "string" ? m : m.id || m.name); } catch {} }
+    } catch {}
+  }
+  const all = [...ids].filter(Boolean);
+  if (all.length) console.log("받은 모델(일부):", all.filter(x => /claude/i.test(x)).slice(0, 30).join(", ") || all.slice(0, 30).join(", "));
+  const rank = x => /sonnet/i.test(x) ? 0 : /haiku/i.test(x) ? 1 : /opus/i.test(x) ? 2 : 3;
+  return all.filter(x => /claude/i.test(x)).sort((a, b) => rank(a) - rank(b) || b.localeCompare(a));
+}
+async function probe() {
+  const fromList = await modelList();
+  const mods = [...new Set([...(process.env.MR_MODEL ? MODELS : []), ...fromList.slice(0, 4), ...MODELS, "anthropic/claude-sonnet-4.5", "claude-sonnet-4.5", "anthropic/claude-sonnet-4-5", "claude-3-5-haiku-20241022"])];
+  let authOk = null;
+  for (const rt of ROUTES) for (const [hn, h] of HDR) {
+    let res; try { res = await call(rt, h, mods[0], "짧게 답해.", "안녕이라고만 답해.", 20, 30000); } catch (e) { console.log(`시험 ${rt.url} [${hn}] 연결 안 됨`); break; }
+    console.log(`시험 ${res.status} ${rt.url} [${hn}] ${res.ok ? "성공" : res.msg.slice(0, 120)}`);
+    if (res.ok) { route = { ...rt, h }; model = mods[0]; return; }
+    if ((res.status === 404 && !/model/i.test(res.msg)) || res.status === 405) break;          // 이 주소는 없음 → 다음 주소
+    if (res.status === 401 || res.status === 403) continue;            // 이 방식은 안 됨 → 다른 방식
+    if (/credit|balance|quota|insufficient|크레딧|잔액/i.test(res.msg) && res.status !== 429) throw new Stop(`크레딧을 다 쓴 것 같아요 (${res.status}).`);
+    if (!/model|모델/i.test(res.msg)) continue;
+    // 키는 통과했는데 모델 이름이 다른 경우 → 모델만 바꿔 봐요
+    authOk = authOk || { rt, h };
+    for (const m of mods.slice(1)) {
+      const r2 = await call(rt, h, m, "짧게 답해.", "안녕이라고만 답해.", 20, 30000);
+      console.log(`  모델 ${m}: ${r2.status} ${r2.ok ? "성공" : r2.msg.slice(0, 100)}`);
+      if (r2.ok) { route = { ...rt, h }; model = m; return; }
+    }
+  }
+  throw new Stop(authOk ? "키는 맞는데 맞는 모델 이름을 못 찾았어요." : "키가 거부됐어요. 키나 주소를 확인해 주세요.");
+}
 async function ask(system, user, maxTokens = 3000) {
   for (let attempt = 0; attempt < 8; attempt++) {
-    let r, text = "";
-    try {
-      r = await fetch(BASE + "/v1/messages", {
-        method: "POST",
-        headers: { "content-type": "application/json", "anthropic-version": "2023-06-01", ...HEADER_MODES[hm] },
-        body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
-        signal: AbortSignal.timeout(180000)
-      });
-      text = await r.text();
-    } catch (e) { console.log("연결 오류, 다시 시도:", String(e.message || e).slice(0, 120)); await sleep(15000 * (attempt + 1)); continue; }
-    calls++;
-    if (r.ok) { const d = JSON.parse(text); return (d.content || []).filter(c => c.type === "text").map(c => c.text).join(""); }
-    const msg = text.slice(0, 300).replace(/\s+/g, " ");
-    console.log(`응답 ${r.status} (${model}): ${msg}`);
-    if ((r.status === 401 || r.status === 403) && hm < HEADER_MODES.length - 1) { hm++; console.log("키 보내는 방식을 바꿔 봐요:", hm); continue; }
-    if (r.status === 401 || r.status === 403) throw new Stop(`키가 거부됐어요 (${r.status}). 키나 주소를 확인해 주세요.`);
-    if (r.status === 402 || /credit|balance|quota|insufficient|limit exceeded|크레딧|잔액/i.test(msg) && r.status !== 429) throw new Stop(`크레딧을 다 쓴 것 같아요 (${r.status}).`);
-    if ((r.status === 400 || r.status === 404) && /model/i.test(msg) && modelIdx < MODELS.length - 1) { model = MODELS[++modelIdx]; console.log("다른 모델로 바꿔요:", model); continue; }
-    if (r.status === 429 || r.status >= 500) { await sleep(20000 * (attempt + 1)); continue; }
+    let res;
+    try { res = await call(route, route.h, model, system, user, maxTokens); }
+    catch (e) { console.log("연결 오류, 다시 시도:", String(e.message || e).slice(0, 120)); await sleep(15000 * (attempt + 1)); continue; }
+    if (res.ok) return res.out;
+    console.log(`응답 ${res.status}: ${res.msg}`);
+    if (res.status === 401 || res.status === 403) throw new Stop(`키가 거부됐어요 (${res.status}). 키나 주소를 확인해 주세요.`);
+    if (res.status === 402 || /credit|balance|quota|insufficient|limit exceeded|크레딧|잔액/i.test(res.msg) && res.status !== 429) throw new Stop(`크레딧을 다 쓴 것 같아요 (${res.status}).`);
+    if (res.status === 429 || res.status >= 500) { await sleep(20000 * (attempt + 1)); continue; }
     fails++; return "";
   }
   fails++; return "";
@@ -164,8 +203,10 @@ async function worker(id) {
     }
   }
 }
-await Promise.all(Array.from({ length: PARALLEL }, (_, i) => worker(i + 1)));
-const keyBad = /키가 거부/.test(stopReason);
+try { await probe(); console.log(`연결 성공: ${route.url} · 모델 ${model}`); }
+catch (e) { if (!(e instanceof Stop)) throw e; stopReason = e.message; }
+if (!stopReason) await Promise.all(Array.from({ length: PARALLEL }, (_, i) => worker(i + 1)));
+const keyBad = /키가 거부|모델 이름/.test(stopReason);
 if (stopReason) console.log("멈춰요:", stopReason);
 if (stopReason && !keyBad) { fs.writeFileSync(STOP, `${new Date().toISOString()} ${stopReason}\n다시 돌리려면 이 파일을 지우세요.\n`); }
 commit(true);
