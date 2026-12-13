@@ -1,0 +1,40 @@
+# 요트핏 AI 문장 시험 (자동)
+# AI가 손님 문장을 만들고 → 사이트 코스 짜기에 넣어 보고 → 잘 알아들었는지 채점해서 ai-data/ 에 쌓아요.
+# 키: 저장소 Settings → Secrets and variables → Actions → New repository secret
+#     이름 MR_KEY, 값 = MonoRouter 키  ← 이것만 넣으면 20분 안에 자동으로 시작해요
+# 사용 한도 없이 크레딧을 다 쓸 때까지 돌아요. 다 쓰면 ai-data/STOP.txt 를 만들고 멈춰요.
+# (선택) Variables 에 MR_BASE_URL, MR_MODEL 을 넣으면 주소·모델을 바꿀 수 있어요.
+name: AI 문장 시험
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-course
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: AI 문장 만들고 채점하기
+        env:
+          MR_KEY: ${{ secrets.MR_KEY }}
+          MR_BASE_URL: ${{ vars.MR_BASE_URL }}
+          MR_MODEL: ${{ vars.MR_MODEL }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/ai-course.mjs
