@@ -802,7 +802,7 @@
   function spotScore(p, o, w) {
     const tg = new Set(p.tags || []); let sc = 0;
     if ((o.spots || []).includes(p.name)) sc += 100;
-    if (w.cold || w.rain || w.storm || o.rainSaid) sc += tg.has("indoor") ? 6 : tg.has("walk") ? -8 : -4;
+    if (w.cold || w.rain || w.storm || o.rainSaid) sc += tg.has("indoor") ? 6 : (tg.has("walk") || tg.has("active")) ? -8 : -4;   // 궂은 날엔 해변·짚라인 같은 바깥 체험을 덜 넣어요
     if (tg.has("walk") && !(o.spots || []).includes(p.name)) sc -= 3;      // 해변 산책은 말했을 때 위주로
     if (o.kid || o.party === "family") sc += tg.has("kids") ? 4 : 0;
     if (o.senior || o.party === "senior") sc += tg.has("indoor") ? 3 : tg.has("active") ? -3 : 0;
