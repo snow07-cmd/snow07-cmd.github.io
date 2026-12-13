@@ -7,7 +7,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { execSync } from "node:child_process";
 
-const KEY = process.env.MR_KEY || "";
+const KEY = (process.env.MR_KEY || "").trim().replace(/^["']|["']$/g, "").trim();
 const BASE = (process.env.MR_BASE_URL || "https://api.monorouter.com").replace(/\/$/, "");
 const MODELS = (process.env.MR_MODEL || "claude-sonnet-4-5,claude-sonnet-4-20250514,claude-haiku-4-5").split(",").map(s => s.trim()).filter(Boolean);
 const RUN_MIN = Number(process.env.RUN_MINUTES || 330);   // 한 번 실행에 최대 5시간 30분
@@ -17,6 +17,7 @@ const DIR = "ai-data", STOP = DIR + "/STOP.txt";
 if (!KEY) { console.log("MR_KEY가 아직 없어요. 저장소 Secrets에 넣으면 다음 예약 때 자동으로 시작해요."); process.exit(0); }
 if (fs.existsSync(STOP)) { console.log("멈춤 표시가 있어요: " + fs.readFileSync(STOP, "utf8").trim()); process.exit(0); }
 fs.mkdirSync(DIR, { recursive: true });
+console.log(`키 확인: 길이 ${KEY.length}자, 앞 ${KEY.slice(0, 3)}…, 빈칸 ${/\s/.test(KEY) ? "있음" : "없음"}, 주소 ${BASE}`);
 
 // ---------- 사이트 코스 엔진을 브라우저 없이 올리기 ----------
 function loadSite() {
@@ -53,6 +54,8 @@ function runEngine(q, seed) {
 
 // ---------- AI 부르기 ----------
 let model = MODELS[0], modelIdx = 0, calls = 0, fails = 0;
+const HEADER_MODES = [{ "x-api-key": KEY }, { "authorization": "Bearer " + KEY }, { "X-API-Key": KEY, "anthropic-api-key": KEY }];
+let hm = 0;
 class Stop extends Error {}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function ask(system, user, maxTokens = 3000) {
@@ -61,7 +64,7 @@ async function ask(system, user, maxTokens = 3000) {
     try {
       r = await fetch(BASE + "/v1/messages", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": KEY, "authorization": "Bearer " + KEY, "anthropic-version": "2023-06-01" },
+        headers: { "content-type": "application/json", "anthropic-version": "2023-06-01", ...HEADER_MODES[hm] },
         body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
         signal: AbortSignal.timeout(180000)
       });
@@ -71,6 +74,7 @@ async function ask(system, user, maxTokens = 3000) {
     if (r.ok) { const d = JSON.parse(text); return (d.content || []).filter(c => c.type === "text").map(c => c.text).join(""); }
     const msg = text.slice(0, 300).replace(/\s+/g, " ");
     console.log(`응답 ${r.status} (${model}): ${msg}`);
+    if ((r.status === 401 || r.status === 403) && hm < HEADER_MODES.length - 1) { hm++; console.log("키 보내는 방식을 바꿔 봐요:", hm); continue; }
     if (r.status === 401 || r.status === 403) throw new Stop(`키가 거부됐어요 (${r.status}). 키나 주소를 확인해 주세요.`);
     if (r.status === 402 || /credit|balance|quota|insufficient|limit exceeded|크레딧|잔액/i.test(msg) && r.status !== 429) throw new Stop(`크레딧을 다 쓴 것 같아요 (${r.status}).`);
     if ((r.status === 400 || r.status === 404) && /model/i.test(msg) && modelIdx < MODELS.length - 1) { model = MODELS[++modelIdx]; console.log("다른 모델로 바꿔요:", model); continue; }
