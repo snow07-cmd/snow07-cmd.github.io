@@ -439,13 +439,14 @@
     }
     // 도착 시각부터: "11시에 강릉역 도착", "KTX 10시 반 도착", "터미널에 2시쯤 내려요"
     {
-      const ar = raw.match(/(오전|오후|아침|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(쯤|경|정도)?\s*(에)?\s*(강릉역|역에|역|터미널|고속버스터미널|시외버스터미널|버스터미널|양양공항|공항|ktx|KTX|기차|버스|강릉|안목|마리나)?\s*(에|으로|로)?\s*(도착|내려|떨어져|와요|가요|들어가|들어와|올게|와서|내린)/)
-        || raw.match(/(강릉역|터미널|공항|ktx|KTX|기차|버스)\S*\s*(오전|오후|아침|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(쯤|경)?\s*(에)?\s*(도착|내려|와요|떨어)/);
+      const ar = raw.match(/(오전|오후|아침|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(쯤|경|정도|넘어서|넘어|이후|늦게|쯤\s*늦게)?\s*(에)?\s*(강릉역|역에|역|터미널|고속버스터미널|시외버스터미널|버스터미널|양양공항|공항|ktx|KTX|기차|버스|강릉항|강릉|안목해변|안목|마리나|남항진\S*)?\s*(에|으로|로|쪽으로)?\s*(도착|내려|떨어져|와요|가요|들어가|들어와|올게|와서|내린)/)
+        || raw.match(/(강릉역|터미널|공항|ktx|KTX|기차|버스)\S*\s*(오전|오후|아침|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(쯤|경)?\s*(에)?\s*(도착|내려|와요|떨어)/)
+        || raw.match(/도착\s*(은|이|시간은|시간이|시간|시각은|시각|하는\s*건|예정은|예정)?\s*[:：]?\s*(오전|오후|아침|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/);
       if (ar) {
         const g = ar[0];
         const hm2 = g.match(/(오전|오후|아침|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/);
         let h = Number(hm2[2]); const mi = hm2[3] ? (/반/.test(hm2[3]) ? 30 : Number(hm2[4] || 0)) : 0;
-        if ((hm2[1] === "오후" || (!hm2[1] && h < 8)) && h < 12) h += 12;
+        if ((hm2[1] === "오후" || (hm2[1] === "낮" && h < 7) || (!hm2[1] && h < 8)) && h < 12) h += 12;
         const v = h * 60 + mi;
         if (v >= 6 * 60 && v <= 20 * 60 && /도착|내려|떨어|와요|와서|내린|올게|들어/.test(g)) {
           const from = /공항/.test(raw) ? "airport" : /터미널|고속버스|시외버스/.test(raw) ? "terminal" : /강릉역|ktx|KTX|기차|역에|역\s*도착/.test(raw) ? "station" : /버스/.test(g) ? "terminal" : "here";
@@ -466,13 +467,75 @@
     }
     // 이미 가 본 곳·먹어 본 메뉴 빼기: "하슬라가배는 가봤어요", "대게는 어제 먹었어요", "버거 말고"
     {
-      const NO = "(?:은|는|도|이|가)?\\s*(?:이미|벌써|어제|지난번에?|저번에?|예전에)?\\s*(?:가\\s*봤|가봤|다녀왔|갔었|가 본|가본|먹어\\s*봤|먹어봤|먹었|먹고 왔|질려|질렸|말고|빼고|빼 주|빼줘|제외|싫|안 땡|안땡|별로)";
-      const endOf = h => (s.pos ? s.pos[h.at + h.len - 1] : raw.length - 1) + 1;
+      // v31: "가봐서·작년에 탔으니까·패스·x·ㄴㄴ·필요 없고"도 빼는 말로 읽어요
+      const NO = "(?:\\s*쪽)?(?:은|는|도|이|가|을|를)?\\s*(?:이미|벌써|어제|작년에?|지난\\s*(?:번|달|주|해)에?|저번에?|예전에|전에|다)?\\s*(?:이미\\s*(?:감|봤|가)|가\\s*보셨|다녀오셨|가서\\s*빼|무서워|안\\s*(?:돼|되고|되요|됨)|말구|가\\s*봤|가봤|가\\s*봐서|가봐서|다녀왔|다녀와서|갔었|가 본|가본|타\\s*봤|타봤|탔으니|탔었|탔어|먹어\\s*봤|먹어봤|먹었|먹고 왔|질려|질렸|말고(?!는)|빼고|빼구|해\\s*봤|했(?:는데|어|고|으니|으므로|음)|빼 주|빼주|빼줘|빼 줘|제외|싫|안 땡|안땡|별로|패스|필요\\s*없|필요\\s*업|ㄴㄴ|노노|[xX](?![a-zA-Z])|안\\s*가도|안\\s*갈래|생략)";
+      const startOf = h => s.pos ? s.pos[h.at] : 0;
+      // 이름 뒤 나머지("스타벅스 강릉안목해변점"의 '강릉안목해변점')까지 건너뛰고 봐요
+      const tailEnd = h => {
+        const e = h.at + h.len, c = String(h.v).replace(/\s/g, ""), k = h.w ? c.indexOf(h.w) : -1, rest = k >= 0 ? c.slice(k + h.w.length) : "";
+        if (rest && sq.startsWith(rest, e)) return e + rest.length;
+        const last = String(h.v).split(" ").pop();
+        if (last !== h.v && sq.startsWith(last, e)) return e + last.length;
+        const m = sq.slice(e).match(/^(\d호점|본점|직영점|안목점|강릉점)/); return m ? e + m[0].length : e;
+      };
+      const endOf = h => (s.pos ? s.pos[tailEnd(h) - 1] : raw.length - 1) + 1;
       const noAfter = h => new RegExp("^\\s*" + NO).test(raw.slice(endOf(h), endOf(h) + 20));
-      const ex = [], nomenu = [];
-      for (const h of findAll("place", s)) if (noAfter(h)) ex.push(h.v);
+      const ex = [], nomenu = [], exSpot = [], exCo = [];
+      // 이름들을 문장 순서대로: "A랑 B는 가봐서" → A도 빼고, "가본 곳은 A랑 B" → 둘 다 빼요
+      const named = [
+        ...findAll("place", s).map(h => ({ h, cat: "place" })),
+        ...findAll("spot", s).filter(h => h.v !== "any").map(h => ({ h, cat: "spot" })),
+        ...findAll("company", s).map(h => ({ h, cat: "company" })),
+        ...(/솔바람\s*다리/.test(raw) ? [{ h: { v: "솔바람다리", w: "솔바람다리", at: sq.indexOf("솔바람다리"), len: 5 }, cat: "walk" }] : []),
+        ...(/안목\s*해변\s*산책/.test(raw) ? [{ h: { v: "안목해변 산책", w: "안목해변산책", at: sq.indexOf("안목해변산책"), len: 6 }, cat: "walk" }] : [])
+      ].filter(x => x.h.at >= 0);
+      // 같은 이름을 두 번 말했으면 뒤에 말한 곳도 봐요 ("아라나비 타고 싶은데 … 아라나비는 가봤어요"처럼 빼는 말이 이겨요)
+      for (const x of named.slice()) if (x.h.w) { let i = sq.indexOf(x.h.w, x.h.at + x.h.len); while (i >= 0) { named.push({ h: Object.assign({}, x.h, { at: i }), cat: x.cat }); i = sq.indexOf(x.h.w, i + x.h.w.length); } }
+      named.sort((a, b) => a.h.at - b.h.at);
+      named.forEach(x => { x.no = noAfter(x.h); });
+      const JOIN = /^\s*(이?랑|하고|와|과|,|및|이?나|\/|·|&|도|그리고|또|or)\s*$/;
+      for (let i = named.length - 1; i > 0; i--) if (named[i].no && JOIN.test(raw.slice(endOf(named[i - 1].h), startOf(named[i].h)))) named[i - 1].no = true;
+      const pre = named.length ? raw.slice(Math.max(0, startOf(named[0].h) - 16), startOf(named[0].h)) : "";
+      if (named.length && (/(가\s*본|가봤던|가\s*봤던|다녀온|이미\s*간|타\s*본|빼\s*줄|뺄|제외할|안\s*갈)\s*(곳|데|건|거|집)\s*(은|는|이|:)?\s*[:：]?\s*$|(빼\s*주세요|빼\s*줘|제외|말고)\s*[:：]\s*$/.test(pre) || /(가\s*본|이미\s*간|다녀온)\s*(곳|데|건|거|집)[^.?!]{0,8}(빼|제외)\S*\s*[:：]?\s*$/.test(pre))) {
+        named[0].no = true;
+        for (let i = 1; i < named.length; i++) if (JOIN.test(raw.slice(endOf(named[i - 1].h), startOf(named[i].h))) || /^\s+$/.test(raw.slice(endOf(named[i - 1].h), startOf(named[i].h)))) named[i].no = true; else break;
+      }
+      for (const x of named) if (x.no) (x.cat === "place" ? ex : x.cat === "company" ? exCo : exSpot).push(x.h.v);
       for (const h of findAll("food", s)) if (noAfter(h)) nomenu.push(h.v);
-      if (ex.length) { o.exclude = [...new Set(ex)]; o.must = (o.must || []).filter(n => !o.exclude.includes(n)); o.found = o.found.filter(f => !o.exclude.some(n => n.replace(/ (강릉|안목).*$/, "") === f)); o.found.push(...o.exclude.map(n => `${n.replace(/ (강릉|안목).*$/, "")} 빼기`)); }
+      if (exSpot.length) {
+        o.exclude = [...new Set([...(o.exclude || []), ...exSpot])];
+        if (exSpot.includes("솔바람다리")) o.noBridge = true;
+        o.spots = (o.spots || []).filter(n => !exSpot.includes(n));
+        if (!o.spots.length) delete o.spots;
+        o.spotTalk = true;
+        // "A 말고 다른 관광지도" → 다른 관광지는 원해요
+        if (!o.spots && findAll("spot", s).some(h => h.v === "any") && !o.spotAny) { o.spotAny = true; o.found.push("관광지도 넣기"); }
+        o.found = o.found.filter(f => !exSpot.some(n => n.replace(/^강릉 /, "") === f));
+        o.found.push(...exSpot.map(n => `${n.replace(/^강릉 /, "")} 빼기`));
+      }
+      if (exCo.length) { o.noCompany = [...new Set(exCo)]; o.found.push(...o.noCompany.map(c => `${{ clubyacht: "클럽요트마스터", lunarossa: "루나로사", yachtgallery: "요트갤러리", marinaho: "강릉마리나호" }[c]} 빼기`)); }
+      if (ex.length) { o.exclude = [...new Set([...(o.exclude || []), ...ex])]; o.must = (o.must || []).filter(n => !o.exclude.includes(n)); o.found = o.found.filter(f => !o.exclude.some(n => n.replace(/ (강릉|안목).*$/, "") === f)); o.found.push(...ex.map(n => `${n.replace(/ (강릉|안목).*$/, "")} 빼기`)); }
+      // 요트·카페·식당 자체를 빼기: "요트 빼고", "식당 카페 요트 다 필요없고", "카페는 말고"
+      {
+        const CATW = "(요트|세일링|요트투어|카페|커피숍|식당|밥집|맛집|음식점|레스토랑)";
+        const catNo = new RegExp(CATW + "((\\s*(이?랑|하고|와|과|,|이?나|·|\\/)?\\s*" + CATW + ")*)\\s*(추천|은|는|도|이|가|을|를)?\\s*(다|모두|전부|둘\\s*다)?\\s*(빼고|빼구|빼\\s*주|빼줘|말고(?!는)|제외|필요\\s*없|필요\\s*업|패스|ㄴㄴ|노노|[xX](?![a-zA-Z])|없이|생략|안\\s*타(?!\\s*(봤|봐|본|보))|안\\s*탈|안\\s*갈|안\\s*가도)", "g");
+        let cm;
+        while ((cm = catNo.exec(raw))) {
+          const words = cm[0].match(/요트투어|요트|세일링|카페|커피숍|식당|밥집|맛집|음식점|레스토랑/g) || [];
+          // "식당 말고 카페만"처럼 뒤에 '만'이 붙은 쪽은 빼는 게 아니에요
+          for (const wd of words) {
+            if (/요트|세일링/.test(wd)) o.noYacht = true;
+            else if (/카페|커피숍/.test(wd)) o.noCafe = true;
+            else o.noFood = true;
+          }
+        }
+        // "요트는 안 타요/안 탈 거예요", "요트 없이"
+        if (/(요트|세일링)\s*(는|은|를|을|이|가)?\s*(안\s*타(?!\s*(봤|봐|본|보))|안\s*탈|타지\s*않|없이|대신|포기|취소\s*(됐|되었|돼서|된|해서|했)|못\s*타)/.test(raw)) o.noYacht = true;
+        if (o.noYacht) { o.found.push("요트 빼기"); o.company = null; }
+        if (o.noFood && !o.noCafe) { if (!o.cafeOnly) { o.cafeOnly = true; o.found.push("식사 없이 카페로"); } o.meal = false; o.food = null; o.found = o.found.filter(f => f !== "식사"); }
+        if (o.noCafe) o.found.push("카페 빼기");
+        if (o.noFood && o.noCafe) { o.meal = false; o.food = null; o.found = o.found.filter(f => f !== "식사" && f !== "식사 없이 카페로"); o.cafeOnly = false; o.found.push("식당 빼기"); }
+      }
       if (nomenu.length) {
         o.noMenu = [...new Set(nomenu)];
         if (o.noMenu.includes(o.food)) {
@@ -520,7 +583,7 @@
     const sigs = findAll("courseSig", s).map(h => h.w);
     const plain = !o.food && !o.meal && !o.cafeOnly && !o.cafeHop;
     // 도착 시각·반나절·하루 종일·점심과 저녁·관광지를 함께 말했으면 하루 코스예요
-    const courseish = o.arriveAt != null || o.halfDay || o.longDay || o.twoMeals || ((o.spots || []).length || o.spotAny) && /요트|세일링|카페|식당|맛집/.test(raw);
+    const courseish = (o.arriveAt != null && (!tg.size || /요트|세일링|코스|일정|짜\s*(줘|주)/.test(raw))) || o.halfDay || o.longDay || o.twoMeals || ((o.spots || []).length || o.spotAny || o.spotTalk) && /요트|세일링|카페|식당|맛집/.test(raw);
     const strongSig = courseish || sigs.filter(w => !(tg.size === 1 && tg.has("yacht") && plain && /^타고/.test(w))).length > 0;
     const orderSaid = (o.cafeOnly || o.cafeHop || o.foodFirst || o.cafeFirst || o.noAfter) && /요트|배\s*(타|에서)|타고|타면|탄\s*(뒤|후|다음)|내려|코스|일정/.test(raw);
     if ((verb || only) && tg.size && (only || !orderSaid)) {
@@ -530,6 +593,20 @@
     }
     // "아이랑 갈 만한 관광지 추천", "볼거리 뭐 있어요?" → 관광지만
     if (!o.mode && (o.spotAny || (o.spots || []).length) && (verb || only) && !strongSig && !tg.size && !/요트|세일링/.test(raw)) o.mode = "spot";
+    if (o.mode === "yacht" && o.noYacht) o.mode = null;
+    if (o.mode === "places" && (o.noCafe || o.noFood)) o.mode = o.noCafe ? "food" : "cafe";          // "요트 말고 뭐 있어요?"는 요트 추천이 아니에요
+    // v31: "관광지만", "볼거리 위주로만", "구경할 데만" → 관광지만 추천 (요트를 같이 원하지 않을 때)
+    const yachtWanted = /요트|세일링|크루즈/.test(raw) && !o.noYacht;
+    const spotOnly = /(관광지|관광\s*명소|관광\s*스팟|명소|관광|볼\s*거리|구경\s*거리|구경할\s*(곳|데|거|만한\s*곳)|놀\s*거리|가\s*볼\s*만한\s*(곳|데))\s*(코스|위주|추천|리스트)?\s*(들|를|을|로)?\s*(만|위주로\s*만|만요)|(관광지|볼\s*거리|구경\s*거리|관광\s*스팟)\s*위주로?\s*(짜|코스|추천|알려|부탁|돌)/.test(raw) && !/(카페|식당|밥집|맛집)(?!\s*(은|는|도)?\s*(빼|말고|제외|필요|ㄴㄴ))/.test(raw);
+    if (!o.mode && !yachtWanted && (spotOnly || (o.noCafe && o.noFood) || (o.spotTalk && (verb || only) && !tg.size && !strongSig))) o.mode = "spot";
+    // "카페만!!", "식당으로만 부탁해요", "요트업체만" (요트·코스 말 없이 '만'만 붙여도 그것만 추천)
+    if (!o.mode || o.mode === "places") {
+      const om2 = raw.match(/(카페|커피숍|빵집|디저트\s*집|커피\s*마실\s*(?:데|곳)|식당|맛집|밥집|음식점|술집|횟집|요트\s*업체|요트\s*회사|요트)\s*(?:코스|업체|하나|한\s*개|한\s*척|추천|리스트|목록)?\s*(으로|로)?\s*(만|위주로\s*만|만요)(?!\s*(타고|타면|탈|타요|들르|들렀|가고))/);
+      if (om2) {
+        const k = /요트/.test(om2[1]) ? "yacht" : /카페|커피|빵|디저트/.test(om2[1]) ? "cafe" : "food";
+        if (k === "yacht" ? !o.noYacht : !yachtWanted) o.mode = k;
+      }
+    }
     if (o.mode) {
       o.found.push({ cafe: "카페만 추천", food: "식당만 추천", yacht: "요트만 추천", places: "카페·식당 추천", spot: "관광지만 추천" }[o.mode]);
       if (o.mode === "spot") o.found = o.found.filter(f => f !== "관광지도 넣기");
@@ -540,9 +617,15 @@
       if (o._eveSlot && o.mode !== "yacht") { o.slot = null; o.found = o.found.filter(f => f !== "노을"); o.found.push("저녁"); }
     }
 
+    // v31: 비 소식을 말하면 그날 예보와 상관없이 비 오는 날처럼 (실내 먼저)
+    if (/비\s*(가|는|도)?\s*(소식|예보|온대|온다|오면|오는|올\s*(수|것|거|까|듯|지)|와도|와서|내리|많이\s*오|쏟)|우천|장마|빗길|비\s*오는\s*날|비날/.test(raw) && !/비\s*(가|는)?\s*(안\s*오|그치|그친|오지\s*않)/.test(raw)) { o.rainSaid = true; o.found.push("비 오는 날"); }
+    // "둘 다 넣어 줘"의 '둘'은 사람 수가 아니에요
+    if (o.people === 2 && /둘\s*다/.test(raw) && !/둘이|두\s*명|2\s*명|두\s*사람|커플|연인|부부/.test(raw)) { delete o.people; o.found = o.found.filter(f => f !== "2명"); }
+    // 말한 카페가 두 곳 이상이면 카페 두 곳으로 이어요
+    if (!o.mode && !o.cafeHop && (o.must || []).filter(n => /커피|카페|하슬라가배|키크러스|스타벅스|할리스|에이엠브레드|산토리니|보사노바/.test(n)).length >= 2) { o.cafeHop = true; o.found.push("카페 2곳"); }
     // 예약·업체
-    const co = best(findAll("company", s));
-    if (co) { o.company = co.v; o.found.push({ clubyacht: "클럽요트마스터", lunarossa: "루나로사", yachtgallery: "요트갤러리", marinaho: "강릉마리나호" }[co.v]); }
+    const co = best(findAll("company", s).filter(h => !(o.noCompany || []).includes(h.v)));
+    if (co && !o.noYacht) { o.company = co.v; o.found.push({ clubyacht: "클럽요트마스터", lunarossa: "루나로사", yachtgallery: "요트갤러리", marinaho: "강릉마리나호" }[co.v]); }
     if (findAll("booked", s).length) { o.bookedText = true; o.found.push("이미 예약"); o.ask = o.ask.filter(a => a !== "book"); }
     // 고쳐 읽은 말 표시 (최대 3개)
     o.typed = String(text || ""); o.fixes = norm.fixes;
@@ -707,6 +790,7 @@
   // 손님이 빼 달라고 한 가게·메뉴 ("하슬라가배는 가봤어요", "대게는 어제 먹었어요")
   function blocked(p, kind, o) {
     if ((o.exclude || []).includes(p.name)) return true;
+    if ((kind === "cafe" && o.noCafe) || (kind === "food" && o.noFood)) return true;   // "카페는 말고", "식당 빼고"
     if (kind === "food" && (o.noMenu || []).length) { const ms = profile(p).menus; if (ms.length && ms.every(m => o.noMenu.includes(m))) return true; }
     return false;
   }
@@ -760,7 +844,7 @@
   // 관광지·하루 종일·점심과 저녁 둘 다가 들어간 내린 뒤 일정 (아니면 null → 보통 일정)
   function planAfterPlus(ctx) {
     const o = ctx.o, w = ctx.w || {};
-    const named = (o.spots || []).length > 0, wantSpot = named || o.spotAny || o.longDay || w.storm;
+    const named = (o.spots || []).length > 0, wantSpot = named || o.spotAny || o.longDay || w.storm || w.noBoat;
     if (!wantSpot && !o.twoMeals) return null;
     const used = ctx.used || new Set(), steps = [], notes = [], cands = [];
     let t = ctx.t, at = ctx.at || 0, ateMeal = false, waited = false, spotDone = false;
@@ -781,7 +865,9 @@
       return open ? `${josa(nm, "은", "는")} 마감(${p.hoursText ? p.hoursText.split(/[,(]/)[0] : "운영 시간"})이 가까워` : `${josa(nm, "은", "는")} 그날 쉬는 날이라`;
     }).join(", ");
     const lunchNow = isMeal(r10(t)) && t < 14 * 60 && !o.cafeOnly && (o.meal || o.food || o.twoMeals || o.longDay);
-    if ((named && !lunchNow) || w.storm) spotDone = trySpot();   // 말한 곳·특보 날은 먼저 (점심때면 밥 먼저)
+    // 말한 관광지를 더 넣기 ("미술관이랑 컵박물관 묶어 주세요" → 둘 다)
+    const moreNamed = () => { let n = 0; while (named && o.spots.some(nm => !used.has(nm)) && n < 3) { const r = chooseSpot(ctx, t, at, used, limit, true); if (!r) break; steps.push(...r.steps); used.add(r.x.p.name); t = r.x.st + (r.x.p.stay || 60); at = 0; n++; } };
+    if ((named && !lunchNow) || w.storm || w.noBoat) { spotDone = trySpot(); if (spotDone) moreNamed(); }   // 말한 곳·특보 날·요트 뺀 날은 먼저 (점심때면 밥 먼저)
     const run = (oo) => { const r = planAfter(Object.assign({}, ctx, { o: oo, t, at, used })); steps.push(...r.steps); notes.push(...r.notes); cands.push(...(r.cands || [])); t = r.t; at = r.at; ateMeal = ateMeal || r.ateMeal; waited = waited || r.waited; return r; };
     // 관광지를 원하면서 내린 뒤 카페·식당까지 마치면 문을 닫을 것 같을 때 → 관광지 먼저
     if (!spotDone && (o.spotAny || o.longDay || named) && !lunchNow) {
@@ -790,6 +876,7 @@
     }
     const r1 = run(o);
     if (!spotDone && wantSpot) spotDone = trySpot();
+    if (spotDone) moreNamed();
     // 하루 종일·점심과 저녁 둘 다: 저녁 식사 전이면 한 바퀴 더 (카페 → 저녁)
     const ateDinner = steps.some(x => x.kind === "food" && x.time >= 16 * 60 + 30);
     if ((o.longDay || o.twoMeals) && t < 19 * 60 && !o.noAfter && !ateDinner) {
@@ -801,7 +888,8 @@
     if (named && !spotDone) notes.push(`${whyNot()} 넣지 못했어요.`);
     else if (!spotDone && o.spotAny && !o.preSpot) notes.push("관광지는 문 여는 시간과 맞지 않아 넣지 못했어요. 대부분 17~18시에 닫아요.");
     else if (named && !gotNamed && altName) notes.push(`${whyNot()} 대신 ${josa(altName, "을", "를")} 넣었어요.`);
-    else if (spotDone && !named) notes.push(w.storm ? "요트가 어려운 날이라 실내 관광지로 비는 시간을 채웠어요." : "주변 관광지를 함께 넣었어요.");
+    else if (spotDone && !named) notes.push(w.storm ? "요트가 어려운 날이라 실내 관광지로 비는 시간을 채웠어요." : w.noBoat ? "요트 대신 주변 관광지를 넣었어요." : "주변 관광지를 함께 넣었어요.");
+    if (named && o.spots.some(nm => !used.has(nm)) && spotDone) notes.push(`${josa(o.spots.filter(nm => !used.has(nm)).join(", "), "은", "는")} 문 여는 시간과 맞지 않아 넣지 못했어요.`);
     return { steps, t, at, ateMeal, waited, cands, notes: [...new Set(notes)].filter(n => !(ateMeal && /식사.*넣지 못했어요/.test(n))) };
   }
 
@@ -845,6 +933,7 @@
       const wantPrivate = o.private || pet || (o.people || 0) >= 9;
       if (pet) s += tag(e, "반려동물 동반") ? 100 : -100;
       if (o.company) s += e.company === o.company ? 60 : 0;
+      if ((o.noCompany || []).includes(e.company)) s -= 200;                  // "○○는 작년에 탔으니 다른 데로"
       const w = o.wants || {}, b = o.body || {};
       if (o.senior || o.kid || b.pregnant || b.water || b.walkHard || w.shortRide) s += durMin(e.duration) <= 60 ? 12 : -6;
       if (w.longRide) s += durMin(e.duration) >= 120 ? 15 : 0;
@@ -907,7 +996,7 @@
   function simpleRec(kind, o) {
     const allowed = kind === "cafe" ? CAFE_PREFS : kind === "food" ? FOOD_WANTS : ["wine", "swim", "private", "cheap", "longRide", "shortRide"];
     const extra = Object.keys(o.wants || {}).filter(k => o.wants[k] && !allowed.includes(k) && !(kind === "cafe" && k === "bakery"));
-    if (o.company || (o.car && (o.wants || {}).beer) || (kind !== "cafe" && o.bakery)) return false;
+    if (o.company || (o.noCompany || []).length || (o.car && (o.wants || {}).beer) || (kind !== "cafe" && o.bakery)) return false;
     if (kind === "yacht" && (o.budget || (o.people || 0) > 8 || o.time != null)) return false;
     if ((o.exclude && o.exclude.length) || (o.noMenu && o.noMenu.length) || o.mixed) return false;
     const need = kind === "yacht" ? (Object.keys(o.body || {}).some(k => o.body[k]) ? null : "none") : needOf(o);
@@ -959,8 +1048,9 @@
     const ordered = order(open, kind, o, `rec${kind}${wd}${min}`);
     const ranked = [...ordered.filter(x => must.has(x.p.name)), ...ordered.filter(x => !must.has(x.p.name))];
     const closed = all.filter(x => !x.open).sort((a, b) => b.sc - a.sc);
-    const pick = ranked.slice(0, n);
-    if (pick.length < n) pick.push(...closed.slice(0, n - pick.length));
+    // 말한 가게는 그 시각에 닫혀 있어도 맨 앞에 보여 줘요 (닫힘 표시와 함께)
+    const pick = [...ranked.filter(x => must.has(x.p.name)), ...closed.filter(x => must.has(x.p.name)), ...ranked.filter(x => !must.has(x.p.name))].slice(0, Math.max(n, must.size));
+    if (pick.length < n) pick.push(...closed.filter(x => !must.has(x.p.name)).slice(0, n - pick.length));
     return { items: pick.map(x => ({ p: x.p, open: x.open, sc: x.sc, why: score(x.p, kind, o, w).why.filter(t => TAG_TEXT[t] || t === "menu").slice(0, 3) })), openCount: open.length, fromTable };
   }
   function recommendYachts(ctx) {
@@ -997,7 +1087,7 @@
     return !extra.length && !Object.keys(o.body || {}).some(k => o.body[k] && k !== "sick") && o.endBy == null && !o.noAfter
       && !(o.must && o.must.length) && !o.foodFirst && !o.cafeFirst && !o.afterBudget && !(o.cafeOnly && (o.food || o.meal)) && !(o.cafeHop && (o.food || o.meal))
       && !(o.kid && o.party !== "family") && !(o.senior && o.party !== "senior")
-      && !(o.spots && o.spots.length) && !o.spotAny && !o.longDay && !o.twoMeals && !(o.exclude && o.exclude.length) && !(o.noMenu && o.noMenu.length) && !o.mixed && o.arriveAt == null;
+      && !(o.spots && o.spots.length) && !o.spotAny && !o.longDay && !o.twoMeals && !(o.exclude && o.exclude.length) && !(o.noMenu && o.noMenu.length) && !o.mixed && o.arriveAt == null && !o.noCafe && !o.noFood && !o.noYacht;
   }
   const foodDim = o => o.cafeHop && !o.food && !o.meal ? "cafeHop" : o.cafeOnly ? "cafeOnly" : o.food ? o.food : o.bakery ? "빵" : o.meal ? "meal" : "";
   const partyDim = o => o.pet ? "pet" : (o.party || "couple");

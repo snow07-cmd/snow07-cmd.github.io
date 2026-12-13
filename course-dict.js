@@ -225,7 +225,7 @@ window.COURSE_DICT = {
     },
     /* ---------- 주변 관광지 (코스에 넣어요) ---------- */
     spot: {
-      except: ["박물관급", "미술관급", "단체관광", "효도관광", "관광버스", "관광객"],
+      except: ["박물관급", "미술관급", "안목해변", "안목해변산책", "솔바람다리", "단체관광", "효도관광", "관광버스", "관광객"],
       "아라나비": "아라나비|짚라인|집라인|짚와이어|바다하늘자전거|하늘자전거|하늘 자전거|스카이자전거|바다위자전거",
       "환희컵박물관": "환희컵박물관|환희컵|컵박물관|컵 박물관|컵만들기|컵 만들기|환타지컵",
       "장길환미술관": "장길환미술관|장길환|미술관|전시회|전시 보기|그림 구경",
@@ -266,6 +266,7 @@ window.COURSE_DICT = {
   /* ---------- 오타·영어 (문장을 읽기 전에 고쳐 읽어요) ---------- */
   // 자주 틀리는 말: "틀린말": "바른말". 앞이 다른 글자에 붙어 있으면(예: '보낼') 안 고쳐요.
   typo: {
+    "관괌지": "관광지", "관강지": "관광지", "데꼬": "데리고", "델꼬": "데리고", "빼구": "빼고", "디너": "저녁 식사", "토욜": "토요일", "일욜": "일요일",
     "카패": "카페", "까페": "카페", "캬페": "카페", "카폐": "카페", "커피숖": "커피숍", "커피솝": "커피숍", "커피샵": "커피숍", "까페인": "카페인",
     "맛찝": "맛집", "맛짚": "맛집", "맛칩": "맛집", "마집": "맛집", "맛잡": "맛집", "맞집": "맛집", "맏집": "맛집", "맛집집": "맛집",
     "식땅": "식당", "식딩": "식당", "싣당": "식당", "식덩": "식당", "밥찝": "밥집", "밥칩": "밥집", "음싣점": "음식점", "음식쩜": "음식점",
@@ -307,7 +308,7 @@ window.COURSE_DICT = {
     "shop": "집", "store": "가게", "place": "곳", "places": "곳", "spot": "곳", "spots": "곳", "near": "근처", "nearby": "근처", "close": "가까운", "marina": "마리나", "only": "만", "plan": "코스 짜줘", "itinerary": "일정 짜줘", "course": "코스", "schedule": "일정", "day": "하루", "trip": "여행"
   },
   // 영어 문장에서 지우는 낱말 (뜻이 없는 말)
-  englishStop: "a|an|the|to|in|on|at|for|with|of|and|or|me|my|i|we|us|our|you|please|pls|want|wanna|would|like|some|any|is|are|be|do|does|can|could|should|go|going|visit|find|show|tell|give|get|have|there|here|that|this|it|what|which|around|about|by|from|after|before|then|also|very|really|just|let|lets|let's|im|i'm|we're|time",
+  englishStop: "a|an|the|to|in|on|at|for|with|of|and|or|me|my|i|we|us|our|you|please|pls|want|wanna|would|like|some|any|is|are|be|do|does|can|could|should|go|going|visit|find|show|tell|give|get|have|there|here|that|this|it|what|which|around|about|by|from|after|before|then|also|very|really|just|let|lets|let's|im|i'm|we're|time|tight|reasonable|efficient|chill|limit|skip",
 
   places: {
     "퀸마리나 커피": { tags: ["near", "view", "warm"], review: "조금",
