@@ -33,7 +33,7 @@ function loadSite() {
   const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   blocks.forEach((b, i) => {
     const code = b.replace(/\nrenderHeader\(\);[\s\S]*$/, "\n").replace(/\nrenderFooter\(\);\nrouter\(\);[\s\S]*$/, "\n");
-    vm.runInContext(code + (i < blocks.length - 1 ? "" : "\n;globalThis.__api = { makePlan, planFromParams: typeof planFromParams !== 'undefined' ? planFromParams : null };"), ctx, { filename: "inline" + i });
+    vm.runInContext(code + (i < blocks.length - 1 ? "" : "\n;globalThis.__api = { makePlan, planFromParams: typeof planFromParams !== 'undefined' ? planFromParams : null, recItemsForShare: typeof recItemsForShare !== 'undefined' ? recItemsForShare : null };"), ctx, { filename: "inline" + i });
   });
   return ctx;
 }
@@ -46,6 +46,11 @@ const fm = m => m == null ? "" : `${Math.floor(m / 60)}:${String(m % 60).padStar
 function runEngine(q, seed) {
   try {
     const o = A.planFromParams(new URLSearchParams("q=" + encodeURIComponent(q) + "&s=" + seed));
+    // 추천만 원하는 문장(카페만·식당만·요트만·관광지만)은 사이트처럼 추천 목록으로 보여 줘요
+    if (o.mode && A.recItemsForShare) {
+      const keep = {}; for (const k of ["mode", "day", "slot", "party", "people", "kid", "senior", "pet", "sick", "food", "want", "budget", "exclude", "noMenu"]) if (o[k] != null && o[k] !== false && !(Array.isArray(o[k]) && !o[k].length)) keep[k] = o[k];
+      return { found: o.found || [], fields: keep, recommend: A.recItemsForShare(o).slice(0, 6) };
+    }
     const p = A.makePlan(o);
     const keep = {}; for (const k of ["mode", "day", "date", "slot", "time", "arrive", "party", "people", "kid", "senior", "pet", "sick", "food", "want", "cafeOnly", "budget", "half", "long", "two", "endBy", "exclude", "noMenu", "spot"]) if (o[k] != null && o[k] !== false && !(Array.isArray(o[k]) && !o[k].length)) keep[k] = o[k];
     return { found: o.found || [], fields: keep, course: (p.steps || []).filter(s => s.kind !== "move").map(s => `${fm(s.time)} ${s.title || s.name || s.kind}`.trim()), notes: (p.notices || []).slice(0, 4).map(n => String(n.text || n).slice(0, 80)) };
@@ -146,7 +151,9 @@ async function makeSentences() {
 }
 
 // ---------- 채점 ----------
-const SYS_JUDGE = `너는 여행 코스 추천 엔진의 품질 검사관이야. 손님 문장과, 규칙 엔진이 알아들은 것(found, fields)과 만든 코스를 보고 채점해.
+const SYS_JUDGE = `너는 여행 코스 추천 엔진의 품질 검사관이야. 손님 문장과, 규칙 엔진이 알아들은 것(found, fields)과 만든 결과를 보고 채점해.
+결과는 두 종류야: course(하루 코스) 또는 recommend(카페만·식당만·요트만·관광지만 추천할 때의 추천 목록). recommend면 코스가 없는 게 정상이야.
+사이트는 이 지역(강릉항 요트마리나·안목해변) 자료만 다뤄. 사이트에 없는 가게나 다른 지역을 못 넣은 건 감점하지 마.
 - ok: 손님 요청이 코스에 제대로 반영됐으면 true
 - missed: 문장에 있는데 엔진이 놓친 조건 (짧은 한국어 구절들)
 - wrong: 엔진이 잘못 알아들은 것
@@ -176,7 +183,9 @@ function updateSummary() {
   let total = 0, ok = 0; const missed = {}, words = {};
   for (const f of files) for (const line of fs.readFileSync(`${DIR}/${f}`, "utf8").split("\n")) {
     if (!line) continue; let r; try { r = JSON.parse(line); } catch { continue; }
-    if (!r.judge) continue; total++; if (r.judge.ok) ok++;
+    if (!r.judge) continue;
+    if (r.engine && r.engine.fields && r.engine.fields.mode && !r.engine.recommend) continue;   // 처음 15분: 추천 모드를 코스로 잘못 보여 준 기록은 빼요
+    total++; if (r.judge.ok) ok++;
     for (const m of r.judge.missed || []) missed[m] = (missed[m] || 0) + 1;
     for (const w of r.judge.words || []) { const k = typeof w === "string" ? w : JSON.stringify(w); words[k] = (words[k] || 0) + 1; }
   }
