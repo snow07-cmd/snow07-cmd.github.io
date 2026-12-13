@@ -9,7 +9,7 @@ import { execSync } from "node:child_process";
 
 const KEY = (process.env.MR_KEY || "").trim().replace(/^["']|["']$/g, "").trim();
 const BASE = (process.env.MR_BASE_URL || "https://monogpt.kr/api/monorouter/v1").replace(/\/$/, "");
-const MODELS = (process.env.MR_MODEL || "claude-sonnet-4-5,claude-sonnet-4-20250514,claude-haiku-4-5").split(",").map(s => s.trim()).filter(Boolean);
+const MODELS = (process.env.MR_MODEL || "claude-sonnet-4-6,claude-haiku-4.5").split(",").map(s => s.trim()).filter(Boolean);
 const RUN_MIN = Number(process.env.RUN_MINUTES || 330);   // 한 번 실행에 최대 5시간 30분
 const PARALLEL = Number(process.env.PARALLEL || 3);
 const DIR = "ai-data", STOP = DIR + "/STOP.txt";
@@ -59,10 +59,9 @@ class Stop extends Error {}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const HDR = [["x-api-key", { "x-api-key": KEY }], ["bearer", { "authorization": "Bearer " + KEY }]];
 const ROUTES = [];
-const bases = process.env.MR_BASE_URL ? [BASE] : ["https://monogpt.kr/api/monorouter/v1", "https://monogpt.kr/api/monorouter", "https://monogpt.kr/api/v1", "https://api.monorouter.com"];
-for (const b of bases) {
-  ROUTES.push({ kind: "anthropic", url: b + "/anthropic/v1/messages" }, { kind: "anthropic", url: b + "/anthropic/messages" }, { kind: "anthropic", url: b + "/messages" }, { kind: "anthropic", url: b + "/v1/messages" }, { kind: "openai", url: b + "/chat/completions" }, { kind: "openai", url: b + "/v1/chat/completions" });
-}
+// 사용안내서 v4.1 (17쪽·10쪽): Anthropic 규격 = /v1/anthropic/v1/messages + x-api-key, Universal = /v1/chat/completions + Bearer
+const bases = [BASE];
+for (const b of bases) ROUTES.push({ kind: "anthropic", url: b + "/anthropic/v1/messages" }, { kind: "openai", url: b + "/chat/completions" });
 async function call(rt, hdr, mdl, system, user, maxTokens, timeout = 180000) {
   const isA = rt.kind === "anthropic";
   const body = isA ? { model: mdl, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }
@@ -75,7 +74,7 @@ async function call(rt, hdr, mdl, system, user, maxTokens, timeout = 180000) {
 }
 async function modelList() {
   const ids = new Set();
-  for (const b of bases) for (const [, h] of HDR) for (const u of [b + "/models", b + "/v1/models"]) {
+  for (const b of bases) for (const [, h] of HDR) for (const u of [b + "/anthropic/v1/models", b + "/models"]) {
     try { const r = await fetch(u, { headers: h, signal: AbortSignal.timeout(20000) }); const t = await r.text();
       console.log(`모델 목록 ${r.status} ${u}`);
       if (r.ok) { try { const d = JSON.parse(t); for (const m of d.data || d.models || []) ids.add(typeof m === "string" ? m : m.id || m.name); } catch {} }
@@ -88,11 +87,11 @@ async function modelList() {
 }
 async function probe() {
   const fromList = await modelList();
-  const mods = [...new Set([...(process.env.MR_MODEL ? MODELS : []), ...fromList.slice(0, 4), ...MODELS, "anthropic/claude-sonnet-4.5", "claude-sonnet-4.5", "anthropic/claude-sonnet-4-5", "claude-3-5-haiku-20241022"])];
+  const mods = [...new Set([...(process.env.MR_MODEL ? MODELS : []), "claude-sonnet-4-6", "claude-sonnet-4.6", "claude-haiku-4.5", "claude-sonnet-4.5", "claude-opus-4-6", ...fromList.slice(0, 4), ...MODELS])];
   let authOk = null;
   for (const rt of ROUTES) for (const [hn, h] of HDR) {
     let res; try { res = await call(rt, h, mods[0], "짧게 답해.", "안녕이라고만 답해.", 20, 30000); } catch (e) { console.log(`시험 ${rt.url} [${hn}] 연결 안 됨`); break; }
-    console.log(`시험 ${res.status} ${rt.url} [${hn}] ${res.ok ? "성공" : res.msg.slice(0, 120)}`);
+    console.log(`시험 ${res.status} ${rt.url} [${hn}] ${res.ok ? "성공" : res.msg}`);
     if (res.ok) { route = { ...rt, h }; model = mods[0]; return; }
     if ((res.status === 404 && !/model/i.test(res.msg)) || res.status === 405) break;          // 이 주소는 없음 → 다음 주소
     if (res.status === 401 || res.status === 403) continue;            // 이 방식은 안 됨 → 다른 방식
@@ -100,10 +99,15 @@ async function probe() {
     if (!/model|모델/i.test(res.msg)) continue;
     // 키는 통과했는데 모델 이름이 다른 경우 → 모델만 바꿔 봐요
     authOk = authOk || { rt, h };
-    for (const m of mods.slice(1)) {
+    const tried = new Set([mods[0]]), queue = [...mods.slice(1)];
+    const learn = msg => { for (const m of (msg.match(/claude[\w.\-]*/gi) || [])) if (!tried.has(m) && !queue.includes(m) && !/\[/.test(m)) queue.unshift(m); };
+    learn(res.msg);
+    while (queue.length && tried.size < 25) {
+      const m = queue.shift(); if (tried.has(m)) continue; tried.add(m);
       const r2 = await call(rt, h, m, "짧게 답해.", "안녕이라고만 답해.", 20, 30000);
-      console.log(`  모델 ${m}: ${r2.status} ${r2.ok ? "성공" : r2.msg.slice(0, 100)}`);
+      console.log(`  모델 ${m}: ${r2.status} ${r2.ok ? "성공" : r2.msg}`);
       if (r2.ok) { route = { ...rt, h }; model = m; return; }
+      learn(r2.msg);
     }
   }
   throw new Stop(authOk ? "키는 맞는데 맞는 모델 이름을 못 찾았어요." : "키가 거부됐어요. 키나 주소를 확인해 주세요.");
