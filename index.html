@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://raw.githubusercontent.com https://script.google.com https://script.googleusercontent.com; frame-src https:; media-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>요트핏 | 강릉 마리나 가이드</title>
-  <meta name="site-version" content="v30.2">
+  <meta name="site-version" content="v31">
   <!-- 사이트 버전 v11 (2026-11-26) -->
 
   <meta name="description" content="강릉항 요트마리나 요트 투어와 오늘 바다 날씨, 요트에서 내린 뒤 안목 카페·식당까지 문장 하나로 코스를 짜 드려요.">
@@ -1395,6 +1395,10 @@ window.SITE_DATA = {
         hoursText: "언제나 (가게마다 영업시간이 달라요)", text: "안목해변을 따라 바다가 보이는 카페가 줄지어 있는 거리예요." },
       { name: "남항진 해변", walkText: "솔바람다리 건너편", map: true, always: true, dayOnly: true, stay: 40, moveBuffer: 20, tags: ["photo", "walk"],
         hoursText: "언제나", text: "솔바람다리를 건너면 닿는 조용한 해변이에요. 다리 야경과 함께 걷기 좋아요." },
+      { name: "솔바람다리", walkText: "마리나 바로 옆", map: true, always: true, stay: 30, moveBuffer: 10, tags: ["photo", "walk"],
+        hoursText: "언제나, 밤에는 조명", text: "남항진과 안목을 잇는 걷는 다리예요. 밤에 조명이 켜져요." },
+      { name: "안목해변 산책", walkText: "마리나 바로 앞", map: true, photo: "photos/anmok-beach.jpg", always: true, dayOnly: true, stay: 30, moveBuffer: 5, tags: ["photo", "walk"],
+        hoursText: "언제나", text: "카페거리를 따라 이어지는 해변 산책로예요. 노을 보기 좋아요." },
       { name: "아라나비", addr: "강릉시 공항길127번길 35-7", walkText: "남항진 쪽", map: true,
         hours: [ { d: "023456", o: "10:00", c: "17:00" }, { d: "1", o: "12:00", c: "16:30" } ], stay: 60, moveBuffer: 20, tags: ["active", "photo", "kids"],
         hoursText: "화~일 10:00~17:00, 월 12:00~16:30", fee: "짚라인 1인 20,000원",
@@ -2465,6 +2469,7 @@ function fillDefaults(o) {
   if (o.day == null) {
     const said = o.found.some(f => /노을|오전|오후|출항/.test(f));
     o.day = said ? (nm > (o.time ?? slotTime(o.slot, now)) - 60 ? 1 : 0) : d.day;
+    if (!o.bookedText) { o.dayGuess = true; o.found.push(`날짜 안 정함 → ${o.day ? "내일" : "오늘"} 기준`); }
   }
   if (!o.party || o.party === "pet") o.party = "couple";
   if (o.car == null) o.car = false;
@@ -2604,7 +2609,7 @@ function makePlan(o) {
   if (!o.booked && !o.day) {
     const now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
     const dep0 = o.time != null ? o.time : slotTime(o.slot, now);
-    if (dep0 < nm + 30) { o.day = 1; o.movedFrom = fmt(dep0); }
+    if (dep0 < nm + 30) { o.day = 1; o.movedFrom = fmt(dep0); if (o.dayGuess) o.found = o.found.map(f => /^날짜 안 정함/.test(f) ? "날짜 안 정함 → 내일 기준" : f); }
   }
   if (o.day === 1 && o.movedFrom) moved = o.movedFrom;
   const date = addDays(new Date(), o.day);
@@ -2734,6 +2739,9 @@ function makePlan(o) {
   if (o.swim && pick && !/수영/.test(pick.name) && !(o.month === 7 || o.month === 8)) why.push("요트 수영 코스는 7~8월에만(오후 2시~4시) 운영해서 다른 코스를 골랐어요.");
   if (cap && o.people && o.people > cap && !storm) notices.push(`${o.people}명은 이 요트 정원(최대 ${cap}명)을 넘어요. 두 척으로 나눠 타거나, 업체에 단체 탑승을 꼭 문의해 주세요.`);
   if (storm && o.booked) notices.push("특보가 있는 날이에요. 예약한 요트가 뜨는지 업체에 꼭 확인해 주세요. 운항이 취소되면 업체가 연락하고 환불해 줘요.");
+  if (o.rainSaid && !storm && pick) notices.push("비·바람이 심하면 요트 출항이 취소될 수 있어요. 가기 전에 업체에 꼭 확인해 주세요. 관광지는 실내를 먼저 골랐어요.");
+  if (o.multiDay) notices.push("여러 날 일정은 하루씩 짜 드려요. 이 코스는 하루치예요. 둘째 날은 따로 입력해 주세요.");
+  if (o.noSpicy) notices.push("가게 자료에 메뉴 맵기 정보가 없어요. 안 매운 메뉴가 있는지 가게에서 확인해 주세요.");
   why.push(`식당과 카페는 1시간 30분씩 잡았어요. 그 시각에 문 여는 곳 중 상황에 맞는 특징(웹 후기 조사)과 거리를 함께 보고 골랐어요.`);
   why.push("장소 사이 걷는 시간은 마리나에서의 거리로 어림했어요.");
   if (moved) why.unshift(`오늘 ${moved} 출항은 이미 지나서 내일 같은 시간대로 짰어요.`);
@@ -2902,14 +2910,14 @@ function recYachtBlock(o, n) {
 }
 function recItemsForShare(o) {
   if (o.mode === "yacht") return YF.recommendYachts({ o: Object.assign({}, o, { slot: o.rawSlot || null }), D, n: 5, hooks: YACHT_HOOKS }).items.map(e => { const c = (D.companies || []).find(x => x.id === e.company); return `${e.name}${c ? ` (${c.name})` : ""}`; });
-  if (o.mode === "spot") return ((D.places || {}).sights || []).map(p => p.name);
+  if (o.mode === "spot") return ((D.places || {}).sights || []).filter(p => !(o.exclude || []).includes(p.name)).map(p => p.name);
   const ks = o.mode === "places" ? ["cafe", "food"] : [o.mode];
   return ks.flatMap(k => recPlaces(k, o, o.mode === "places" ? 4 : 5).items.map(x => x.p.name));
 }
 // 관광지만 추천 (그 시각에 여는 곳 먼저, 상황에 맞는 순서)
 function recSpotBlock(o) {
   const { date, wd, min } = recWhen(o);
-  const w0 = planWeather(o.day || 0), w = { cold: (w0.temp < 12) || (w0.wind >= 8), rain: !!w0.rain };
+  const w0 = planWeather(o.day || 0), w = { cold: (w0.temp < 12) || (w0.wind >= 8), rain: !!w0.rain || !!o.rainSaid };
   const all = ((D.places || {}).sights || []).filter(p => !(o.exclude || []).includes(p.name));
   const xs = all.map(p => ({ p, open: p.hours ? YF.spotOpen(p, wd, min, date) : true, always: !p.hours,
     sc: (o.spots || []).includes(p.name) ? 100 : (p.hours ? 0 : -1) + (p.tags || []).filter(t => (t === "indoor" && (w.cold || w.rain)) || (t === "kids" && (o.kid || o.party === "family")) || (t === "active" && (o.party === "couple" || o.party === "friends"))).length * 3
@@ -3053,7 +3061,7 @@ function planFromParams(params) {
     if (!q) return null;
     const raw = parseQuery(q), rawSlot = raw.slot || null, rawDay = raw.day;
     o = Object.assign(fillDefaults(raw), { yacht: 0, swaps: {}, rawSlot });
-    if (o.mode && rawDay == null) o.day = 0;   // 추천은 따로 말 없으면 오늘 기준
+    if (o.mode && rawDay == null) { o.day = 0; o.found = o.found.map(f => /^날짜 안 정함/.test(f) ? "날짜 안 정함 → 오늘 기준" : f); }   // 추천은 따로 말 없으면 오늘 기준
     logQuery(q, raw);
   }
   o.recent = [];
@@ -3116,6 +3124,7 @@ document.addEventListener("click", e => {
     if (k === "slot") o.rawSlot = v;
     if (k === "pet" && o.pet && o.party === "pet") o.party = "couple";
     if (k === "day" || k === "slot") o.movedFrom = "";
+    if (k === "day" && o.dayGuess) { o.dayGuess = false; o.found = o.found.filter(f => !/^날짜 안 정함/.test(f)); }
     if (k === "slot") o.time = null;
     o.yacht = 0; o.swaps = {};
   }
@@ -3363,7 +3372,7 @@ function pageHome() {
 
 // 안목 코스 페이지 (문장 입력 → 결과)
 // 코스 짜기 자료(약 470KB)는 첫 화면을 그린 뒤에 받아요. 코스 화면에서 아직이면 받은 뒤 다시 그려요.
-const COURSE_FILES = ["course-dict.js?v=30", "course-engine.js?v=30.1", "course-cases.js?v=30"];
+const COURSE_FILES = ["course-dict.js?v=31", "course-engine.js?v=31", "course-cases.js?v=30"];
 // 추천만 보여 주기 표(약 175KB)는 추천을 물어볼 때만 받아요. 없어도 같은 결과를 바로 계산해요.
 function loadRecs() {
   if (window.COURSE_RECS || window.__recsLoading) return;
