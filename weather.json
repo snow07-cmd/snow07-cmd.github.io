@@ -1,6 +1,6 @@
 {
-  "updated": "01:16",
-  "updatedAt": "2026-12-17T01:16:56.731+09:00",
+  "updated": "01:46",
+  "updatedAt": "2026-12-17T01:46:20.852+09:00",
   "source": "기상청",
   "grid": {
     "nx": 94,
@@ -8,11 +8,11 @@
   },
   "current": {
     "temp": 5,
-    "wind": 0.6,
+    "wind": 0.5,
     "wave": 0.7,
     "water": 9.6,
     "alert": "없음",
-    "pty": "비"
+    "pty": ""
   },
   "sunset": "17:07",
   "days": [
