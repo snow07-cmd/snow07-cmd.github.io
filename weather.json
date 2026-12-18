@@ -1,15 +1,15 @@
 {
-  "updated": "17:35",
-  "updatedAt": "2026-12-18T17:35:41.101+09:00",
+  "updated": "18:35",
+  "updatedAt": "2026-12-18T18:35:22.728+09:00",
   "source": "기상청",
   "grid": {
     "nx": 94,
     "ny": 132
   },
   "current": {
-    "temp": 6.4,
-    "wind": 2.5,
-    "wave": 0.7,
+    "temp": 5.1,
+    "wind": 2.4,
+    "wave": 0.6,
     "water": 10.2,
     "alert": "없음",
     "pty": ""
@@ -49,56 +49,54 @@
     {
       "date": "2026-12-22",
       "sky": "맑음",
-      "tmax": 6,
       "tmin": 0,
       "wind": 1,
-      "wave": 0.5,
-      "waveRange": "0.5~2"
+      "wave": 0.5
     },
     {
       "date": "2026-12-23",
       "sky": "맑음",
-      "tmax": 7,
+      "tmax": 8,
       "tmin": -3,
       "wind": null,
-      "wave": 0.8,
-      "waveRange": "0.5~1"
+      "wave": 0.5,
+      "waveRange": null
     },
     {
       "date": "2026-12-24",
-      "sky": "구름많음",
+      "sky": "흐림",
       "tmax": 7,
-      "tmin": 0,
+      "tmin": -1,
       "wind": null,
-      "wave": 0.8,
-      "waveRange": "0.5~1"
+      "wave": 0.5,
+      "waveRange": null
     },
     {
       "date": "2026-12-25",
       "sky": "맑음",
-      "tmax": 7,
+      "tmax": 5,
       "tmin": 0,
       "wind": null,
-      "wave": 2.8,
-      "waveRange": "0.5~5"
+      "wave": 3.3,
+      "waveRange": "0.5~6"
     },
     {
       "date": "2026-12-26",
       "sky": "맑음",
-      "tmax": 3,
-      "tmin": -4,
+      "tmax": 1,
+      "tmin": -5,
       "wind": null,
       "wave": 4.3,
-      "waveRange": "2~6.5"
+      "waveRange": "2.5~6"
     },
     {
       "date": "2026-12-27",
       "sky": "맑음",
-      "tmax": 1,
-      "tmin": -6,
+      "tmax": 0,
+      "tmin": -7,
       "wind": null,
       "wave": 3.3,
-      "waveRange": "1~5.5"
+      "waveRange": "1.5~5"
     }
   ]
 }
